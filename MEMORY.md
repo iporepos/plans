@@ -1,5 +1,14 @@
 # Memory Log
 
+## 2026-12-10 — Design handoff S1–S11 built on branch `design-handoff`
+User approved running `prompts/plans_decisions.md` unattended as written, including the warned edits in `src/plans/data`. One commit per step; the run log with assumptions sits in that file (untracked). User's prior uncommitted work on main is stashed as `pre-handoff WIP (arma, TimeSeries, MEMORY)`.
+- Fixes: AOI area (count of 1 cells times cell area), geographic cell area, AOI view with 0 as "Outside", `apply_aoi_mask()` keeps only 1, `load_project()` without a project file, `get_basins()` lists only folders with a map. Viridis is the default raster colormap.
+- Breaking: `NDVIRasterSeries`, `AETRasterSeries`, `LULCRasterSeries`, `AETSeries` with no aliases; new `PETRasterSeries` and `PET24h`. `climate_series_lulc_*.csv` now has a `pet` column instead of `et` (same values).
+- Project file is `data/project_info.toml`, written once, never rewritten; CSV loads with a DeprecationWarning; TOML wins if both exist. The toy now ships TOML (its CSV had a local path).
+- Catchments: `catchments/` is the default folder (files.csv changed); `basins/` still read, never renamed; `Catchments` raster, `get_catchment_aoi()`, with silent `basin` aliases.
+- Standalone tools read TOML or JSON. New test modules: `test_datasets_Area`, `test_project`, `test_tools` (toy tool runs pin DTO and LULC values). 408 tests pass.
+- Merge note: the stash touches `datasets/core.py`, `MEMORY.md` and test files; popping it after merging the branch may conflict in `core.py` and `MEMORY.md`.
+
 ## 2026-11-09 — `HydrologyDB` wrapped: unit tests and tutorial added
 Ipo asked to go ahead without a soft test.
 - `test_databases`: new `TestHydrologyDB` (14 tests, one shared database plus small ones where needed). 131 tests pass on the system Python and `.venv`.
