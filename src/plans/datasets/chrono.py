@@ -14,7 +14,9 @@ from types import NoneType
 
 # Native imports
 # =======================================================================
-# import {module}
+import json
+import warnings
+
 # ... {develop}
 
 # External imports
@@ -199,6 +201,83 @@ class WaterBalanceSeries(TimeSeries):
         if scale is not None:
             df = df[df["scale"] == scale]
         return df[ls_columns].reset_index(drop=True).copy()
+
+    def save_index_params(self, file):
+        """
+        Save the stored fits of the standardized index to a JSON file. NaN is
+        written as null, and floats keep their full precision.
+
+        :param file: path of the JSON file
+        :type file: str
+        :return: None
+        :rtype: None
+        """
+
+        def get_value(v):
+            if isinstance(v, (float, np.floating)):
+                return None if np.isnan(v) else float(v)
+            return int(v) if isinstance(v, (int, np.integer)) else v
+
+        df = self.get_standard_index_params()
+        ls_fits = []
+        for scale, dc_fit in sorted(self.index_fits.items()):
+            df_scale = df[df["scale"] == scale]
+            ls_months = [
+                {k: get_value(row[k]) for k in ["month", *_indices.INDEX_PARAMS]}
+                for row in df_scale.to_dict("records")
+            ]
+            ls_fits.append(
+                {
+                    "scale": int(scale),
+                    "distribution": dc_fit["distribution"],
+                    "normal_period": dc_fit["normal_period"],
+                    "min_coverage": dc_fit["min_coverage"],
+                    "fitted_at": dc_fit["fitted_at"],
+                    "months": ls_months,
+                }
+            )
+        dc = {"variable": self.varname, "units": self.units, "fits": ls_fits}
+        with open(file, "w", encoding="utf-8") as f:
+            json.dump(dc, f, indent=1)
+        return None
+
+    def load_index_params(self, file):
+        """
+        Load fits of the standardized index from a JSON file of
+        :meth:`save_index_params`. The scales in the file replace the stored
+        ones; other scales are kept. A file of another variable or units warns.
+
+        :param file: path of the JSON file
+        :type file: str
+        :return: None
+        :rtype: None
+        """
+        with open(file, encoding="utf-8") as f:
+            dc = json.load(f)
+        for key, value in [("variable", self.varname), ("units", self.units)]:
+            if dc.get(key) != value:
+                warnings.warn(
+                    "The fits are of {} {}, not {}".format(key, dc.get(key), value)
+                )
+        for dc_fit in dc["fits"]:
+            params = pd.DataFrame(dc_fit["months"]).astype({"month": int, "n": int})
+            params = params.fillna(value=np.nan).astype(
+                {k: float for k in _indices.INDEX_PARAMS if k != "n"}
+            )
+            self._set_index_fit(
+                scale=dc_fit["scale"],
+                distribution=dc_fit["distribution"],
+                params=params,
+                min_coverage=dc_fit["min_coverage"],
+            )
+            # as in the file, not as now
+            self.index_fits[dc_fit["scale"]].update(
+                normal_period=dc_fit["normal_period"],
+                variable=dc.get("variable"),
+                units=dc.get("units"),
+                fitted_at=dc_fit["fitted_at"],
+            )
+        return None
 
     @staticmethod
     def view_pq_plot(ts_rain, ts_flow, specs, show=True, return_fig=False):

@@ -24,7 +24,7 @@ The test suite verifies that:
 * ``get_anomaly_series`` gives a plain series with the plot presets.
 * ``view_anomaly`` draws the line by side, the zero line and the mean.
 * ``get_standard_index`` of water balance series fits by scale, keeps and
-  applies the stored fits.
+  applies the stored fits, also through a JSON file.
 * Series, histogram and CDF share the y limits, and mean lines are dashed gray.
 * Threshold highlights fill exactly to the crossings, follow steps, keep gaps
   and check their specs.
@@ -36,6 +36,8 @@ The test suite verifies that:
 
 # Native imports
 # =======================================================================
+import os
+import tempfile
 import unittest
 
 # ... {develop}
@@ -925,6 +927,42 @@ class TestStandardIndex(unittest.TestCase):
         self.rain.update()
         self.assertEqual(len(self.rain.get_standard_index_params(scale=3)), 12)
         self.assertIn(3, self.rain.index_fits)
+
+    def test_save_and_load(self):
+        self.rain.normal_period = ("1981-01-01", "2000-12-31")
+        self.rain.get_standard_index(scale=3)
+        self.rain.get_standard_index(scale=1)
+        # a month without fit: NaN goes to null and back
+        self.rain.index_params.loc[0, "shape"] = np.nan
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        file = os.path.join(folder.name, "params.json")
+        self.rain.save_index_params(file=file)
+        with open(file, encoding="utf-8") as f:
+            self.assertIn('"shape": null', f.read())
+
+        # other scales are kept, the ones in the file replaced
+        other = RainSeries(name="Other")
+        other.generate(start="1991-01-01", end="2000-12-31", seed=4, inplace=True)
+        other.get_standard_index(scale=6)
+        other.get_standard_index(scale=3, distribution="pearson3")
+        other.load_index_params(file=file)
+        df = other.get_standard_index_params()
+        self.assertListEqual(sorted(df["scale"].unique()), [1, 3, 6])
+        pd.testing.assert_frame_equal(
+            df[df["scale"] != 6].reset_index(drop=True),
+            self.rain.get_standard_index_params(),
+        )
+        self.assertEqual(other.index_fits[3], self.rain.index_fits[3])
+        # and applied as stored
+        df = other.get_standard_index(scale=1, refit=False)
+        self.assertEqual(df["spi"].notna().sum(), 110)  # no fit for January
+
+        # another variable or units warns, without blocking
+        pet = PETSeries(name="PET")
+        with self.assertWarns(UserWarning):
+            pet.load_index_params(file=file)
+        self.assertEqual(len(pet.get_standard_index_params()), 24)
 
     def test_coarse_step(self):
         self.rain.scale_up(freq="YS", bad_max=0, inplace=True)
