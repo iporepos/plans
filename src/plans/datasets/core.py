@@ -5211,7 +5211,7 @@ class Raster(GeoUnivar):
             "crs": None,
             "transform": None,
         }
-        self.cmap = "jet"
+        self.cmap = "viridis"
         # extra
         self.datetime = None  # "2020-01-01"
 

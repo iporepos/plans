@@ -153,6 +153,9 @@ class TestRasterFamily(unittest.TestCase):
         self.assertEqual(rst.size, 80)
         self.assertEqual(rst.varname, "Unknown variable")
 
+    def test_default_cmap(self):
+        self.assertEqual(get_sci().cmap, "viridis")
+
     def test_getters(self):
         rst = get_sci()
         vct = rst.get_grid_data()
