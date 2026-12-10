@@ -1853,7 +1853,7 @@ class TimeSeries(Univar):
         ``alpha``             ``1``                Opacity of the line.
         ``alpha_hist``        ``1``                Opacity of the histogram.
         ``alpha_cdf``         ``1``                Opacity of the CDF.
-        ``range``             None                 Range of the y axis, as ``[low, high]``. None is set from the data.
+        ``range``             None                 Range of the y axis, as ``[low, high]``, shared by all panels. None is set from the data.
         ``range_x``           None                 Range of the x axis, as ``[low, high]``. None is the time span with ``pad_x``.
         ``plot_mean``         ``True``             Show the mean line.
         ``plot_mean_data``    ``False``            Show the mean line also on the data panel.
@@ -2012,6 +2012,14 @@ class TimeSeries(Univar):
                 ax3.set_xlim(1, 1000)
                 ax3.set_xscale("log")
                 ax3.set_xlabel("T(X)")
+
+        # shared y limits: the series panel leads, the side panels follow
+        # ----------------------------------------------
+        if specs["layout"] != "epochs":
+            n_shared = 2 if specs["include_eva"] and self.eva is not None else 3
+            ylim = ax.get_ylim()
+            for ax_side in axes[1:n_shared]:
+                ax_side.set_ylim(ylim)
 
         # keep y grid lines off the x ticks
         # ----------------------------------------------

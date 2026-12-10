@@ -477,6 +477,22 @@ class TestTimeSeries(unittest.TestCase):
             self.assertGreater(ax.get_ylim()[1], 100.0)
         plt.close(fig)
 
+    def test_panels_share_y_limits(self):
+        ts = TemperatureSeries(name="Synthetic")
+        ts.generate(start="2022-01-01", end="2025-12-31", seed=5, inplace=True)
+        # automatic (set by update), None and user-set
+        for range_y in ["auto", None, [0.0, 40.0]]:
+            with self.subTest(range_y=range_y):
+                if range_y != "auto":
+                    ts.view_specs["range"] = range_y
+                axes = self.get_fig(ts=ts, layout="mini").get_axes()
+                for ax in axes[1:]:
+                    self.assertEqual(ax.get_ylim(), axes[0].get_ylim())
+                y0, y1 = axes[0].get_ylim()
+                self.assertLessEqual(y0, ts.var_min)
+                self.assertGreaterEqual(y1, ts.var_max)
+        self.assertEqual(axes[0].get_ylim(), (0.0, 40.0))
+
     def test_clear_xticks(self):
         def get_gap(ax):
             # distance in points of the lowest y grid line to the bottom
