@@ -13,6 +13,11 @@ The test suite verifies that:
 * ``load_project()`` on a folder without a project file creates the file,
   keeps existing files and returns a usable project.
 * ``get_basins()`` lists only basin folders holding a basin map.
+* ``new_project()`` writes ``project_info.toml`` once; loading never rewrites it.
+* Name and base folder come from the folder location, not from the file.
+* A legacy ``project_info.csv`` loads with a deprecation warning and is not modified.
+* If both files exist, the TOML file wins, with a warning.
+* The toy project ships a TOML project file without local paths.
 
 Projects are built in one temporary folder per test class.
 
@@ -24,17 +29,28 @@ Projects are built in one temporary folder per test class.
 # Native imports
 # =======================================================================
 import unittest
-import shutil, tempfile
+import shutil, tempfile, tomllib, warnings
 from pathlib import Path
 
 # ... {develop}
 
 # Project-level imports
 # =======================================================================
-from plans.project import load_project
+from plans.config import TOY_PROJECT
+from plans.project import Project, load_project, new_project
 
 # ... {develop}
 
+# CONSTANTS
+# ***********************************************************************
+
+CSV_LEGACY = """field;value
+name;oldname
+alias;OL
+source;old source
+description;old description
+folder_base;C:/somewhere/else
+"""
 
 # CLASSES
 # ***********************************************************************
@@ -59,7 +75,8 @@ class TestLoadProject(unittest.TestCase):
 
         p = load_project(project_folder=folder)
 
-        self.assertTrue((folder / "data" / "project_info.csv").is_file())
+        self.assertTrue((folder / "data" / "project_info.toml").is_file())
+        self.assertFalse((folder / "data" / "project_info.csv").exists())
         self.assertEqual(file_user.read_text(), "keep me")
         self.assertEqual(p.name, "bare")
         self.assertEqual(Path(p.folder_root).resolve(), folder.resolve())
@@ -80,6 +97,81 @@ class TestLoadProject(unittest.TestCase):
         p = load_project(project_folder=folder)
 
         self.assertEqual(p.get_basins(), ["main", "upper"])
+
+    def test_new_project_toml(self):
+        new_project(
+            specs={
+                "folder_base": str(self.folder_base),
+                "name": "fresh",
+                "alias": "FR",
+                "source": 'a "quoted" source',
+                "description": "C:\\path\\like text",
+            }
+        )
+        file_toml = self.folder_base / "fresh" / "data" / "project_info.toml"
+        text_before = file_toml.read_text(encoding="utf-8")
+        with open(file_toml, "rb") as f:
+            dc = tomllib.load(f)
+        # only user fields are stored
+        self.assertEqual(set(dc), {"alias", "source", "description"})
+        self.assertEqual(dc["source"], 'a "quoted" source')
+        self.assertEqual(dc["description"], "C:\\path\\like text")
+
+        p = load_project(project_folder=self.folder_base / "fresh")
+        self.assertEqual(p.alias, "FR")
+        self.assertEqual(p.source, 'a "quoted" source')
+        self.assertEqual(file_toml.read_text(encoding="utf-8"), text_before)
+
+    def test_moved_project(self):
+        # name and base folder follow the folder, not the file
+        folder = self.folder_base / "moved"
+        (folder / "data").mkdir(parents=True)
+        (folder / "data" / "project_info.toml").write_text('alias = "MV"\n')
+        p = load_project(project_folder=folder)
+        self.assertEqual(p.name, "moved")
+        self.assertEqual(Path(p.folder_base).resolve(), self.folder_base.resolve())
+        self.assertEqual(p.alias, "MV")
+        self.assertEqual(p.source, "")
+
+    def test_legacy_csv(self):
+        folder = self.folder_base / "legacy"
+        (folder / "data").mkdir(parents=True)
+        file_csv = folder / "data" / "project_info.csv"
+        file_csv.write_text(CSV_LEGACY)
+
+        with self.assertWarns(DeprecationWarning):
+            p = load_project(project_folder=folder)
+
+        self.assertEqual(p.name, "legacy")
+        self.assertEqual(Path(p.folder_base).resolve(), self.folder_base.resolve())
+        self.assertEqual(p.alias, "OL")
+        self.assertEqual(p.source, "old source")
+        self.assertEqual(file_csv.read_text(), CSV_LEGACY)
+        self.assertFalse((folder / "data" / "project_info.toml").exists())
+
+    def test_toml_wins(self):
+        folder = self.folder_base / "both"
+        (folder / "data").mkdir(parents=True)
+        (folder / "data" / "project_info.csv").write_text(CSV_LEGACY)
+        (folder / "data" / "project_info.toml").write_text('alias = "TM"\n')
+
+        with warnings.catch_warnings(record=True) as ls:
+            warnings.simplefilter("always")
+            p = load_project(project_folder=folder)
+
+        self.assertEqual(p.alias, "TM")
+        self.assertTrue(any(w.category is UserWarning for w in ls))
+        self.assertFalse(any(w.category is DeprecationWarning for w in ls))
+
+    def test_toy_project_file(self):
+        # read only: loading the toy would add folders inside the package
+        folder_data = Path(TOY_PROJECT) / "data"
+        self.assertFalse((folder_data / "project_info.csv").exists())
+        p = Project(name="toy")
+        p.load_project_file(file_input=folder_data / "project_info.toml")
+        self.assertEqual(p.alias, "ty")
+        text = (folder_data / "project_info.toml").read_text(encoding="utf-8")
+        self.assertNotIn("folder_base", text)
 
 
 # SCRIPT
