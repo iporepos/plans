@@ -27,7 +27,7 @@ import pandas as pd
 
 # Project-level imports
 # =======================================================================
-from ..datasets import LULCSeries, AOI, RasterCollection, SciRaster
+from ..datasets import LULCRasterSeries, AOI, RasterCollection, SciRaster
 from ..geo import downscale_parameter_to_units
 from .core import Tool, ToolParser
 
@@ -83,7 +83,7 @@ class LocalTool(Tool):
         # ---------------------------------------------------------------
         msg = f"{self.label_loading} >>> lulc maps ..."
         self.logger.info(msg)
-        lulc_series = LULCSeries(name=self.label)
+        lulc_series = LULCRasterSeries(name=self.label)
         lulc_series.load_folder(
             folder=self.folder_scenario,
             file_table=self.file_attributes,

@@ -16,6 +16,9 @@ Classes and routines for managing PLANS projects on disk.
 import os, sys
 import glob
 import datetime
+import json
+import tomllib
+import warnings
 import shutil
 import subprocess
 import time
@@ -41,6 +44,21 @@ from plans.root import FileSys
 # ***********************************************************************
 # define constants in uppercase
 
+# project file template, filled once by new_project()
+PROJECT_INFO_TEMPLATE = """# plans project file
+# Written once when the project is created; plans never rewrites it.
+# The project name and base folder come from the folder location.
+
+# short identifier of the project
+alias = {alias}
+
+# reference for the project data
+source = {source}
+
+# free text description of the project
+description = {description}
+"""
+
 # FUNCTIONS
 # ***********************************************************************
 
@@ -52,9 +70,8 @@ def new_project(specs):
     """
     Create a new Project from a specification dictionary.
 
-    .. danger::
-
-        This method overwrites all existing default files.
+    The project file ``data/project_info.toml`` is written once from a
+    commented template and never rewritten by ``plans``.
 
     :param specs: Dictionary containing project specifications.
 
@@ -150,10 +167,12 @@ def load_project(project_folder):
 
     **Notes**
 
-    .. warning::
-
-       ``load_project()`` will overwrite the ``name`` attribute in ``project_info.csv``
-       file to match current folder name.
+    The project name and base folder come from the folder location. Other
+    attributes are read from ``data/project_info.toml``. A legacy
+    ``project_info.csv`` still loads, with a deprecation warning; if both
+    files exist, the TOML file wins, with a warning. If neither exists,
+    the TOML file is created. Missing default subfolders are added and
+    existing files are never modified.
 
 
     **Examples**
@@ -175,31 +194,38 @@ def load_project(project_folder):
 
     """
     if os.path.isdir(project_folder):
-        name = os.path.basename(project_folder)
+        # name and base folder come from the location
+        name = os.path.basename(os.path.abspath(project_folder))
         folder_base = os.path.abspath(Path(project_folder).parent)
         p = Project(name=name, alias=None)
-        p.load_data()
-        # load from boot file
-        boot_file_name = "project_info"
-        boot_file = Path(project_folder) / "data/{}.csv".format(boot_file_name)
-        if os.path.isfile(boot_file):
-            p.boot(bootfile=boot_file)
-            # update attributes
+        p.folder_base = folder_base
+        p.update()
+
+        file_toml = p.get_project_file()
+        file_csv = p.get_project_file(legacy=True)
+        if file_toml.is_file():
+            if file_csv.is_file():
+                warnings.warn(
+                    f"Both '{file_toml.name}' and '{file_csv.name}' found; "
+                    f"using '{file_toml.name}'. Remove '{file_csv}' to silence this.",
+                    UserWarning,
+                    stacklevel=2,
+                )
+            p.load_project_file(file_input=file_toml)
+        elif file_csv.is_file():
+            warnings.warn(
+                f"CSV project files are deprecated and will not load in plans 2.0. "
+                f"Move the fields of '{file_csv}' to 'project_info.toml'.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+            p.boot(bootfile=file_csv)
+            # the location wins over stored values
             p.name = name
             p.folder_base = folder_base
-            # update project
             p.update()
-            # update metadata file
-            p.export_metadata(folder=f"{project_folder}/data", filename=boot_file_name)
-            # setup
-            p.setup()
-        else:
-            new_project(
-                specs={
-                    "name": name,
-                    "folder_base": folder_base,
-                }
-            )
+        # writes the project file only if missing
+        p.setup()
         return p
     else:
         raise ValueError(f"Project folder not found: {project_folder}'")
@@ -255,9 +281,28 @@ class Project(FileSys):
         # ... continues in downstream objects ... #
 
     def setup(self):
+        """
+        Make missing folders and write the project file if no project file exists.
+        """
         super().setup()
-        df = self.get_metadata_df()
-        df.to_csv(self.folder_data + "/project_info.csv", sep=";", index=False)
+        # never touch an existing project file, TOML or legacy CSV
+        if (
+            not self.get_project_file().is_file()
+            and not self.get_project_file(legacy=True).is_file()
+        ):
+            self.export_project_file()
+        return None
+
+    def setup_subfolders(self):
+        """
+        Make all missing subfolders. A project with only a ``basins/`` folder
+        keeps that layout and gets no ``catchments/`` folder.
+        """
+        legacy = self._is_basins_layout()
+        for folder in self.data["folder"].values:
+            if legacy and folder.startswith("data/catchments"):
+                continue
+            os.makedirs(Path(self.folder_root) / folder, exist_ok=True)
         return None
 
     def update(self):
@@ -269,6 +314,7 @@ class Project(FileSys):
             self.folder_topo = str(Path(self.folder_data) / "topo")
             self.folder_soils = str(Path(self.folder_data) / "soils")
             self.folder_basins = str(Path(self.folder_data) / "basins")
+            self.folder_catchments = str(Path(self.folder_data) / "catchments")
             self.folder_climate = str(Path(self.folder_data) / "climate")
             self.folder_lulc = str(Path(self.folder_data) / "lulc")
 
@@ -292,7 +338,7 @@ class Project(FileSys):
             "climate/{scenario}", "climate/observed"
         )
         df["folder"] = df["folder"].str.replace("lulc/{scenario}", "lulc/observed")
-        df["folder"] = df["folder"].str.replace("basins/{basin}", "basins/main")
+        df["folder"] = df["folder"].str.replace("catchments/{basin}", "catchments/main")
         # set templates as none
         df["file_template"] = None
 
@@ -301,6 +347,42 @@ class Project(FileSys):
         # -------------- post-loading logic -------------- #
 
         return None
+
+    def load_project_file(self, file_input):
+        """
+        Load alias, source and description from a TOML project file.
+
+        :param file_input: path to ``project_info.toml``
+        :type file_input: str or Path
+        """
+        with open(file_input, "rb") as f:
+            dc = tomllib.load(f)
+        if self.field_alias in dc:
+            self.alias = dc[self.field_alias]
+        self.source = dc.get(self.field_source, "")
+        self.description = dc.get(self.field_description, "")
+        return None
+
+    def export_project_file(self):
+        """
+        Write the TOML project file from the commented template.
+
+        :return: path to the written file
+        :rtype: Path
+        """
+        file_output = self.get_project_file()
+        # json strings are valid TOML basic strings
+        dc = {
+            k: json.dumps("" if v is None else str(v))
+            for k, v in {
+                "alias": self.alias,
+                "source": self.source,
+                "description": self.description,
+            }.items()
+        }
+        with open(file_output, "w", encoding="utf-8") as f:
+            f.write(PROJECT_INFO_TEMPLATE.format(**dc))
+        return file_output
 
     # Make methods
     # -------------------------------------------------------------------
@@ -330,9 +412,97 @@ class Project(FileSys):
 
         return dict_meta
 
+    def get_project_file(self, legacy=False):
+        """
+        Get the path to the project file.
+
+        :param legacy: if True, get the deprecated CSV file instead
+        :type legacy: bool
+        :return: path to the project file
+        :rtype: Path
+        """
+        ext = ".csv" if legacy else ".toml"
+        return Path(self.folder_data) / f"project_info{ext}"
+
+    def _is_basins_layout(self):
+        """
+        Check if the project uses only the legacy ``basins/`` folder.
+
+        :rtype: bool
+        """
+        return os.path.isdir(self.folder_basins) and not os.path.isdir(
+            self.folder_catchments
+        )
+
+    def _get_catchment_folders(self):
+        """
+        Map catchment names to subfolders holding a catchment map.
+        Reads ``catchments/`` and ``basins/``; ``catchments/`` wins on duplicates.
+
+        :return: catchment folders, sorted by name
+        :rtype: dict
+        """
+        file_name = self.get_file_name(title="Basin Area")
+        dc = {}
+        # read basins first so that catchments overwrite
+        for folder_parent in [self.folder_basins, self.folder_catchments]:
+            if not os.path.isdir(folder_parent):
+                continue
+            for name in sorted(os.listdir(folder_parent)):
+                folder = Path(folder_parent) / name
+                # skip stray files and folders without a catchment map
+                if not (folder / file_name).is_file():
+                    continue
+                if name in dc:
+                    warnings.warn(
+                        f"Catchment '{name}' found in '{dc[name]}' and '{folder}'; "
+                        f"using '{folder}'.",
+                        UserWarning,
+                        stacklevel=3,
+                    )
+                dc[name] = folder
+        return dict(sorted(dc.items()))
+
+    def get_catchments(self):
+        """
+        Get the names of catchment subfolders that hold a catchment map,
+        from both ``catchments/`` and ``basins/`` folders.
+
+        :return: sorted list of catchment names
+        :rtype: list
+        """
+        return list(self._get_catchment_folders())
+
     def get_basins(self):
-        # todo docstring
-        return os.listdir(self.folder_basins)
+        """
+        Alias of :meth:`get_catchments`.
+
+        :return: sorted list of catchment names
+        :rtype: list
+        """
+        return self.get_catchments()
+
+    def get_catchment_folder(self, name):
+        """
+        Get the folder of a catchment, from ``catchments/`` or ``basins/``.
+
+        :param name: catchment name
+        :type name: str
+        :return: path to the catchment folder
+        :rtype: Path
+        """
+        dc = self._get_catchment_folders()
+        if name in dc:
+            return dc[name]
+        # no map yet: an existing folder, catchments first
+        for folder_parent in [self.folder_catchments, self.folder_basins]:
+            folder = Path(folder_parent) / name
+            if folder.is_dir():
+                return folder
+        # new catchment: follow the project layout
+        if self._is_basins_layout():
+            return Path(self.folder_basins) / name
+        return Path(self.folder_catchments) / name
 
     def get_scenarios_climate(self):
         # todo docstring
@@ -377,6 +547,9 @@ class Project(FileSys):
 
     def get_folder(self, title, formatter):
         folder = self.files_df.loc[self.files_df["title"] == title, "folder"].values[0]
+        # catchment files may live under catchments/ or basins/
+        if "{basin}" in folder and "basin" in formatter:
+            return str(self.get_catchment_folder(name=formatter["basin"]))
         folder = folder.format(**formatter)
         return folder
 

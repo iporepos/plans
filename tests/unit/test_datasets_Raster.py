@@ -11,6 +11,8 @@ Assertions in plain words:
 * The helper geometry is in map coordinates, and is seen on the map.
 * ``QualiRaster`` shows the map and the areas, and refuses meaningless statistics.
 * Metadata, AOI and zonal methods work on integer grids without masked cells.
+* ``...Series`` names time series and ``...RasterSeries`` raster series, with no clash.
+* ``Catchments`` gives binary contributing areas; ``Basins`` and ``get_basin_aoi()`` are aliases.
 
 """
 
@@ -47,6 +49,7 @@ from plans import viewer
 from plans.datasets.analyst import GeoUnivar, Univar
 from plans.datasets.core import QualiRaster, RasterCollection, SciRaster, Zones
 from plans.datasets.spatial import AOI, Elevation
+from plans.datasets import chrono, spatial
 
 # ... {develop}
 
@@ -153,6 +156,9 @@ class TestRasterFamily(unittest.TestCase):
         self.assertEqual(rst.size, 80)
         self.assertEqual(rst.varname, "Unknown variable")
 
+    def test_default_cmap(self):
+        self.assertEqual(get_sci().cmap, "viridis")
+
     def test_getters(self):
         rst = get_sci()
         vct = rst.get_grid_data()
@@ -191,6 +197,16 @@ class TestRasterFamily(unittest.TestCase):
         # an edit in place
         rst.data[1, 1] = 1000.0
         self.assertEqual(rst.get_stats()["max"], 1000)
+
+    def test_aoi_mask_is_binary(self):
+        # only 1 is inside: 2 and 0 are both outside
+        rst = get_sci()
+        grid_aoi = np.zeros(shape=(8, 10))
+        grid_aoi[1, :] = 1
+        grid_aoi[2, :] = 2
+        rst.apply_aoi_mask(grid_aoi=grid_aoi)
+        self.assertEqual(rst.get_stats()["min"], 10)
+        self.assertEqual(rst.get_stats()["max"], 19)
 
     def test_view_follows_edit_in_place(self):
         rst = get_sci()
@@ -550,6 +566,56 @@ class TestQualiRaster(unittest.TestCase):
         zones.set_data(grid=np.arange(80, dtype="uint32").reshape(8, 10) % 4 + 1)
         self.assertEqual(len(zones.table), 4)
         self.assertEqual(zones.get_stats()["count"], 80)
+
+
+class TestSeriesNames(unittest.TestCase):
+
+    def test_names_do_not_clash(self):
+        # ...Series is a time series, ...RasterSeries a raster series
+        import plans.datasets as ds
+
+        self.assertIs(ds.AETSeries, chrono.AETSeries)
+        self.assertIs(ds.AETRasterSeries, spatial.AETRasterSeries)
+        for old in ["ETSeries", "NDVISeries", "LULCSeries"]:
+            with self.subTest(old=old):
+                self.assertFalse(hasattr(ds, old))
+
+    def test_evapotranspiration_series(self):
+        self.assertEqual(chrono.AETSeries().varfield, "et")
+        self.assertEqual(chrono.PETSeries().varfield, "pet")
+        aet = spatial.AETRasterSeries(name="aet")
+        pet = spatial.PETRasterSeries(name="pet")
+        self.assertEqual(aet.varalias, "ET24h")
+        self.assertEqual(pet.varalias, "PET24h")
+        self.assertEqual(pet.units, "mm")
+
+
+class TestCatchments(unittest.TestCase):
+
+    def get_catchments(self):
+        # 3 drains to 2, 2 drains to 1
+        grid = np.ones(shape=(8, 10), dtype="uint32")
+        grid[:, 4:7] = 2
+        grid[:, 7:] = 3
+        ct = spatial.Catchments()
+        ct.set_raster_metadata(metadata=METADATA)
+        ct.set_data(grid=grid)
+        ct.table = pd.DataFrame({"Id": [1, 2, 3], "Downstream_Id": [0, 1, 2]})
+        return ct
+
+    def test_contributing_area(self):
+        aoi = self.get_catchments().get_catchment_aoi(catchment_id=2)
+        # binary, with the upstream catchment
+        self.assertEqual(set(np.unique(aoi.data)), {0, 1})
+        self.assertEqual(int(np.sum(aoi.data == 1)), 8 * 6)
+
+    def test_basin_aliases(self):
+        self.assertIs(spatial.Basins, spatial.Catchments)
+        ct = self.get_catchments()
+        np.testing.assert_array_equal(
+            ct.get_basin_aoi(basin_id=1).data,
+            ct.get_catchment_aoi(catchment_id=1).data,
+        )
 
 
 # SCRIPT

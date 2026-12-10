@@ -29,7 +29,7 @@ import pandas as pd
 
 # Project-level imports
 # =======================================================================
-from ..datasets import LULCSeries, AOI
+from ..datasets import LULCRasterSeries, AOI
 from .core import Tool, ToolParser
 
 # ... {develop}
@@ -77,7 +77,7 @@ class LocalTool(Tool):
         self.logger.info(msg)
 
         # setup
-        lulc_series = LULCSeries(name=self.label)
+        lulc_series = LULCRasterSeries(name=self.label)
 
         # load all files
         lulc_series.load_folder(

@@ -268,6 +268,27 @@ class ET24h(SciRaster):
         return None
 
 
+class PET24h(ET24h):
+    """
+    PET 24h raster map dataset.
+    """
+
+    def __init__(self, name, date):
+        """
+        Initialize dataset.
+
+        :param name: name of map
+        :type name: str
+        :param date: date of map in ``yyyy-mm-dd``
+        :type date: str
+        """
+        super().__init__(name=name, date=date)
+        self.varname = "Daily Potential Evapotranspiration"
+        self.varalias = "PET24h"
+        self.description = "Daily Potential Evapotranspiration"
+        self._set_view_specs()
+
+
 class Hydrology(SciRaster):
     """
     Primitive hydrology raster map dataset.
@@ -506,22 +527,23 @@ class EBA(SciRaster):
 # Quali Raster data structures
 
 
-class Basins(QualiRaster):
+class Catchments(QualiRaster):
     """
-    Basins map dataset
+    Catchments map dataset. Each catchment is a class id; the table holds the
+    topology (``Id`` and ``Downstream_Id``). ``Basins`` is an alias.
     """
 
-    def __init__(self, name="BasinsMap"):
+    def __init__(self, name="CatchmentsMap"):
         super().__init__(name, dtype="uint32")
-        self.varname = "Basin"
-        self.varalias = "Bs"
-        self.description = "Ids map of basins"
-        self.units = "basin ID"
+        self.varname = "Catchment"
+        self.varalias = "Ct"
+        self.description = "Ids map of catchments"
+        self.units = "catchment ID"
         self.table = None
 
     @staticmethod
     def get_upstream_ids(basin_id, topology_df, visited=None):
-        """Recursive utility function for listing all upstream basins
+        """Recursive utility function for listing all upstream catchments
 
         :param basin_id: basin id to start
         :type basin_id: int
@@ -539,22 +561,29 @@ class Basins(QualiRaster):
             for i in range(len(_df)):
                 next_id = _df["Id"].values[i]
                 visited.append(next_id)
-                visited = Basins.get_upstream_ids(
+                visited = Catchments.get_upstream_ids(
                     basin_id=next_id, topology_df=topology_df, visited=visited
                 )
         return visited
 
-    def get_basin_aoi(self, basin_id):
+    def get_catchment_aoi(self, catchment_id):
+        """
+        Get the binary AOI of a catchment, including all upstream catchments.
+
+        :param catchment_id: catchment id
+        :type catchment_id: int
+        :return: AOI map of the contributing area
+        :rtype: :class:`AOI`
+        """
         # set aoi map
-        aoi = AOI(name=self.name + "_" + str(basin_id))
+        aoi = AOI(name=self.name + "_" + str(catchment_id))
         aoi.prj = self.prj
         aoi.set_raster_metadata(metadata=self.raster_metadata)
         # get grid
-        lst_ids = [basin_id]
-        grd_aoi = 1.0 * (self.data == basin_id)
-        # get extra upstream basins
-        upstream_ids = Basins.get_upstream_ids(
-            basin_id=basin_id, topology_df=self.table
+        grd_aoi = 1.0 * (self.data == catchment_id)
+        # get extra upstream catchments
+        upstream_ids = Catchments.get_upstream_ids(
+            basin_id=catchment_id, topology_df=self.table
         )
         if len(upstream_ids) > 0:
             for up_id in upstream_ids:
@@ -563,6 +592,21 @@ class Basins(QualiRaster):
         grd_aoi = grd_aoi.astype(np.uint16)
         aoi.set_data(grid=grd_aoi)
         return aoi
+
+    def get_basin_aoi(self, basin_id):
+        """
+        Alias of :meth:`get_catchment_aoi`.
+
+        :param basin_id: catchment id
+        :type basin_id: int
+        :return: AOI map of the contributing area
+        :rtype: :class:`AOI`
+        """
+        return self.get_catchment_aoi(catchment_id=basin_id)
+
+
+# silent alias: "basin" stays valid
+Basins = Catchments
 
 
 class LULC(QualiRaster):
@@ -730,14 +774,14 @@ class Soils(QualiRaster):
 
 class AOI(QualiHard):
     """
-    AOI map dataset
+    AOI map dataset. A binary pseudo-boolean map: 1 inside, 0 outside.
     """
 
     def __init__(self, name="AOIMap"):
         super().__init__(name)
         self.varname = "Area Of Interest"
         self.varalias = "AOI"
-        self.description = "Boolean map an Area of Interest"
+        self.description = "Binary map of an Area of Interest (1 inside, 0 outside)"
         self.units = "classes ID"
         self.area = None
         self.set_table(dataframe=self.get_table())
@@ -768,16 +812,17 @@ class AOI(QualiHard):
         """
         df_aux = pd.DataFrame(
             {
-                self.field_id: [1, 2],
-                self.field_alias: ["AOI", "EZ"],
-                self.field_name: ["Area of Interest", "Exclusion Zone"],
+                self.field_id: [1, 0],
+                self.field_alias: ["AOI", "Out"],
+                self.field_name: ["Area of Interest", "Outside"],
                 self.field_color: ["magenta", "silver"],
             }
         )
         return df_aux
 
     def set_area(self):
-        self.area = self.cellsize * np.nansum(self.data)
+        # binary map: only 1 is inside
+        self.area = np.sum(self.data == 1) * self.get_cell_area()
         return None
 
     def get_metadata(self):
@@ -832,15 +877,14 @@ class AOI(QualiHard):
         map_aoi_aux.units = self.units
         map_aoi_aux.set_table(dataframe=self.table)
         map_aoi_aux.view_specs = self.view_specs
-        map_aoi_aux.set_raster_metadata(metadata=self.raster_metadata)
+        # 0 is a class here, so it cannot also be the nodata value
+        metadata = {**self.raster_metadata, "NODATA_value": 255}
+        map_aoi_aux.set_raster_metadata(metadata=metadata)
         map_aoi_aux.prj = self.prj
         map_aoi_aux.update()
 
         # process grid
-        self.insert_nodata()
-        grd_new = 2 * np.ones(shape=self.data.shape, dtype="byte")
-        grd_new = grd_new - (1 * (self.data == 1))
-        self.mask_nodata()
+        grd_new = (np.ma.filled(self.data, 0) == 1).astype("uint8")
         map_aoi_aux.set_data(grid=grd_new)
         # this will call the view
 
@@ -924,7 +968,11 @@ class LDD(QualiHard):
         return df_aux
 
 
-class NDVISeries(RasterSeries):
+class NDVIRasterSeries(RasterSeries):
+    """
+    A :class:`RasterSeries` for holding NDVI maps
+    """
+
     def __init__(self, name):
         # instantiate raster sample
         rst_aux = NDVI(name="dummy", datetime=None)
@@ -965,7 +1013,11 @@ class NDVISeries(RasterSeries):
         return None
 
 
-class ETSeries(RasterSeries):
+class AETRasterSeries(RasterSeries):
+    """
+    A :class:`RasterSeries` for holding daily actual evapotranspiration (AET) maps
+    """
+
     def __init__(self, name):
         # instantiate raster sample
         rst_aux = ET24h(name="dummy", date=None)
@@ -996,6 +1048,48 @@ class ETSeries(RasterSeries):
         """
         # create raster
         rst_aux = ET24h(name=name, date=datetime)
+        # read file
+        rst_aux.load_asc(file=file_data)
+        # append to test_collection
+        self.append(new_object=rst_aux)
+        # load prj file
+        rst_aux.load_prj(file=prj_file)
+        # delete aux
+        del rst_aux
+        return None
+
+
+class PETRasterSeries(AETRasterSeries):
+    """
+    A :class:`RasterSeries` for holding daily potential evapotranspiration (PET) maps
+    """
+
+    def __init__(self, name):
+        # instantiate raster sample
+        rst_aux = PET24h(name="dummy", date=None)
+        super().__init__(name=name)
+        self.varname = rst_aux.varname
+        self.varalias = rst_aux.varalias
+        # remove
+        del rst_aux
+
+    def load_data(self, name, datetime, file_data, prj_file):
+        """
+        Load a :class:`PET24h` object from a raster file.
+
+        :param name: name attribute
+        :type name: str
+        :param datetime: datetime attribute, defaults to None
+        :type datetime: str
+        :param file_data: path to raster file
+        :type file_data: str
+        :param prj_file: path to projection file
+        :type prj_file: str
+        :return: None
+        :rtype: None
+        """
+        # create raster
+        rst_aux = PET24h(name=name, date=datetime)
         # read file
         rst_aux.load_asc(file=file_data)
         # append to test_collection
@@ -1050,7 +1144,7 @@ class AOICollection(QualiRasterCollection):
         return None
 
 
-class LULCSeries(QualiRasterSeries):
+class LULCRasterSeries(QualiRasterSeries):
     """
     A :class:`QualiRasterSeries` for holding Land Use and Land Cover maps
     """

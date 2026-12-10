@@ -475,7 +475,7 @@ class DownscaledModel(UpscaledModel):
         self.lulc_n = len(self.data_lulc_table)
 
         # lulc map collection
-        self.data_lulc = ds.LULCSeries(name=self.name)
+        self.data_lulc = ds.LULCRasterSeries(name=self.name)
         # todo [develop] -- feature for handling the file format (tif, etc)
         self.data_lulc.load_folder(
             folder=self.folder_data_lulc,

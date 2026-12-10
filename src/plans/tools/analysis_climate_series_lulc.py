@@ -25,7 +25,7 @@ import pandas as pd
 
 # Project-level imports
 # =======================================================================
-from ..datasets import RainSeries, ETSeries, TimeSeries
+from ..datasets import RainSeries, PETSeries, TimeSeries
 from .core import Tool, ToolParser
 
 # ... {develop}
@@ -78,7 +78,7 @@ class LocalTool(Tool):
             input_varfield="ppt",
         )
 
-        pet = ETSeries()
+        pet = PETSeries()
         pet.load_data(
             file_data=self.file_climate_series,
             input_dtfield="datetime",
