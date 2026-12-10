@@ -25,6 +25,7 @@ The test suite verifies that:
 * ``view_anomaly`` draws the line by side, the zero line and the mean.
 * ``get_standard_index`` of water balance series fits by scale, keeps and
   applies the stored fits, also through a JSON file.
+* ``view_standard_index`` and the SPI and SRI wrappers.
 * Series, histogram and CDF share the y limits, and mean lines are dashed gray.
 * Threshold highlights fill exactly to the crossings, follow steps, keep gaps
   and check their specs.
@@ -963,6 +964,33 @@ class TestStandardIndex(unittest.TestCase):
         with self.assertWarns(UserWarning):
             pet.load_index_params(file=file)
         self.assertEqual(len(pet.get_standard_index_params()), 24)
+
+    def test_view(self):
+        self.rain.normal_period = ("1981-01-01", "2000-12-31")
+        fig = self.rain.view_spi(scale=3, show=False, return_fig=True)
+        self.addCleanup(plt.close, fig)
+        self.assertIn("SPI-3 (gamma)", fig._suptitle.get_text())
+        self.assertIn("1981-01-01 to 2000-12-31", fig._suptitle.get_text())
+        ax = fig.get_axes()[0]
+        self.assertEqual(ax.get_ylabel(), "z-score")
+        # line by side, then the zero line
+        self.assertEqual(len(ax.get_lines()), 3)
+        np.testing.assert_allclose(
+            np.nanmax(ax.get_lines()[0].get_ydata()),
+            np.nanmax(self.rain.get_spi(scale=3, refit=False)["spi"]),
+        )
+
+    def test_wrappers(self):
+        df = self.rain.get_standard_index(scale=2)
+        pd.testing.assert_frame_equal(self.rain.get_spi(scale=2, refit=False), df)
+        flow = StreamflowSeries(name="Flow")
+        flow.generate(start="1991-01-01", end="2000-12-31", seed=5, inplace=True)
+        df = flow.get_sri(scale=1)
+        self.assertIn("sri", df.columns)
+        self.assertEqual(flow.index_fits[1]["distribution"], "lognormal")
+        fig = flow.view_sri(scale=1, refit=False, show=False, return_fig=True)
+        self.addCleanup(plt.close, fig)
+        self.assertIn("SRI-1 (lognormal)", fig._suptitle.get_text())
 
     def test_coarse_step(self):
         self.rain.scale_up(freq="YS", bad_max=0, inplace=True)

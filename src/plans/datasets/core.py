@@ -3356,8 +3356,34 @@ class TimeSeries(Univar):
                 "kind must be one of {}".format(", ".join(map(repr, dc_kinds)))
             )
         field, units = dc_kinds[kind]
-        df = self.get_anomaly()
+        return self._get_anomaly_style_series(
+            df=self.get_anomaly(),
+            field=field,
+            units=units,
+            title="Anomaly ({}) | {} | {} ({}) | Reference {}".format(
+                kind, self.name, self.varname, self.varalias, self._get_period_text()
+            ),
+            step=0.5 if kind == "standard" else None,
+        )
 
+    def _get_period_text(self):
+        """
+        Get the reference period as ``"start to end"``, with the record ends
+        where ``normal_period`` is None.
+        """
+        period = self.normal_period if self.normal_period is not None else (None, None)
+        ls_dates = [
+            pd.Timestamp(d if d is not None else default).strftime("%Y-%m-%d")
+            for d, default in zip(period, self.get_range_datetime())
+        ]
+        return "{} to {}".format(*ls_dates)
+
+    def _get_anomaly_style_series(self, df, field, units, title, step):
+        """
+        Get a plain series of a field of ``df``, with the name and variable of
+        this one, and the view presets of anomalies: threshold at 0 on both
+        sides, line colored by side and no threshold label.
+        """
         ts = TimeSeries(name=self.name, alias=self.alias)
         ts.varname, ts.varalias, ts.varfield = (
             self.varname,
@@ -3370,21 +3396,12 @@ class TimeSeries(Univar):
             input_dtfield=self.dtfield,
             input_varfield=field,
         )
-
-        # reference period, as dates
-        period = self.normal_period if self.normal_period is not None else (None, None)
-        ls_dates = [
-            pd.Timestamp(d if d is not None else default).strftime("%Y-%m-%d")
-            for d, default in zip(period, self.get_range_datetime())
-        ]
         ts.view_specs.update(
             {
-                "title": "Anomaly ({}) | {} | {} ({}) | Reference {} to {}".format(
-                    kind, self.name, self.varname, self.varalias, *ls_dates
-                ),
+                "title": title,
                 "threshold": 0,
                 "threshold_side": "both",
-                "threshold_step": 0.5 if kind == "standard" else None,
+                "threshold_step": step,
                 "threshold_label": False,
                 "color_by_side": True,
             }

@@ -279,6 +279,62 @@ class WaterBalanceSeries(TimeSeries):
             )
         return None
 
+    def view_standard_index(
+        self,
+        scale=1,
+        distribution=None,
+        min_coverage=1.0,
+        refit=True,
+        show=True,
+        return_fig=False,
+    ):
+        """
+        View the standardized index of :meth:`get_standard_index`, in the style
+        of the standard anomaly of :meth:`view_anomaly`: threshold at 0, bands of
+        0.5, line blue above and red below.
+
+        :param scale: number of months of the sums
+        :type scale: int
+        :param distribution: as in :meth:`get_standard_index`
+        :type distribution: str
+        :param min_coverage: as in :meth:`get_standard_index`
+        :type min_coverage: float
+        :param refit: as in :meth:`get_standard_index`
+        :type refit: bool
+        :param show: option for showing instead of saving
+        :type show: bool
+        :param return_fig: option for returning the figure object
+        :type return_fig: bool
+        :return: figure object if ``return_fig`` is True, else None
+        :rtype: :class:`matplotlib.figure.Figure` or None
+        """
+        df = self.get_standard_index(
+            scale=scale,
+            distribution=distribution,
+            min_coverage=min_coverage,
+            refit=refit,
+        )
+        ts = self._get_anomaly_style_series(
+            df=df,
+            field=self.index_name,
+            units="z-score",
+            title="{}-{} ({}) | {} | {} ({}) | Reference {}".format(
+                self.index_name.upper(),
+                scale,
+                self.index_fits[scale]["distribution"],
+                self.name,
+                self.varname,
+                self.varalias,
+                self._get_period_text(),
+            ),
+            step=0.5,
+        )
+        ts.view_specs["folder"] = self.view_specs["folder"]
+        ts.view_specs["filename"] = "{}_{}{}".format(
+            self.view_specs["filename"], self.index_name, scale
+        )
+        return ts.view(show=show, return_fig=return_fig)
+
     @staticmethod
     def view_pq_plot(ts_rain, ts_flow, specs, show=True, return_fig=False):
 
@@ -364,6 +420,38 @@ class RainSeries(WaterBalanceSeries):
         self.gapsize = dict_gaps[self.dtres]
         return None
 
+    def get_spi(self, scale=1, distribution=None, min_coverage=1.0, refit=True):
+        """
+        Get the SPI. Same as :meth:`get_standard_index`.
+        """
+        return self.get_standard_index(
+            scale=scale,
+            distribution=distribution,
+            min_coverage=min_coverage,
+            refit=refit,
+        )
+
+    def view_spi(
+        self,
+        scale=1,
+        distribution=None,
+        min_coverage=1.0,
+        refit=True,
+        show=True,
+        return_fig=False,
+    ):
+        """
+        View the SPI. Same as :meth:`view_standard_index`.
+        """
+        return self.view_standard_index(
+            scale=scale,
+            distribution=distribution,
+            min_coverage=min_coverage,
+            refit=refit,
+            show=show,
+            return_fig=return_fig,
+        )
+
 
 class StreamflowSeries(WaterBalanceSeries):
     """
@@ -400,6 +488,38 @@ class StreamflowSeries(WaterBalanceSeries):
                 "memory_days": 20.0,
                 "remainder_sd": 0.3,
             }
+        )
+
+    def get_sri(self, scale=1, distribution=None, min_coverage=1.0, refit=True):
+        """
+        Get the SRI. Same as :meth:`get_standard_index`.
+        """
+        return self.get_standard_index(
+            scale=scale,
+            distribution=distribution,
+            min_coverage=min_coverage,
+            refit=refit,
+        )
+
+    def view_sri(
+        self,
+        scale=1,
+        distribution=None,
+        min_coverage=1.0,
+        refit=True,
+        show=True,
+        return_fig=False,
+    ):
+        """
+        View the SRI. Same as :meth:`view_standard_index`.
+        """
+        return self.view_standard_index(
+            scale=scale,
+            distribution=distribution,
+            min_coverage=min_coverage,
+            refit=refit,
+            show=show,
+            return_fig=return_fig,
         )
 
     def get_baseflow(self):
