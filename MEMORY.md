@@ -1,5 +1,13 @@
 # Memory Log
 
+## 2026-12-10 — Threshold highlights and anomalies in `TimeSeries` (handoff 2, T1–T9)
+Built from `prompts/plans_handoff_2.md` on `main`, one commit per step; the run log with assumptions sits in that file (git-ignored).
+- Views: series, histogram and CDF always share the y limits. Mean lines default to dashed `"0.35"` everywhere; comparisons and collections no longer force them to the series color. Collections got `color_mean`/`linestyle_mean` (None keeps each series' own).
+- New view specs: `threshold` (number or `"mean"`), `threshold_side`, `threshold_step` (gradient bands), `color_above/below`, `cmap_above/below`, `threshold_label`, `color_by_side`. Fills end at the exact crossings, follow `steps-*` and keep gaps. Ignored in the `epochs` layout and in comparisons (`view_compare_times_series` sets `threshold` to None).
+- Breaking: `get_anomaly()` uses time-of-year normals (`normal_period`, `normal_window="15D"`, `normal_window_day="1h"`) and returns `normal` and `sd`; `anomaly_rel` is now percent of the absolute normal. `get_normal()` unchanged.
+- New `get_anomaly_series(kind)` (plain `TimeSeries` with presets) and `view_anomaly(kind)`.
+- A period end at midnight (e.g. `"2001-01-01 00:00"`) is read as a date and includes the whole day.
+
 ## 2026-12-10 — `analysis_sav` computes the cell area from the DEM
 `cell_area_m2` moved from required to optional (default `null`): `null` uses `Raster.get_cell_area()` of the loaded DEM (geographic grids use the 111111 m per degree approximation); a given value still overrides it, so old configs keep working. The value used is logged. New `TestSAVCellArea` in `test_tools` runs the tool on the toy DEM (30 m) and checks the computed area gives the same table as `cell_area_m2 = 900`.
 
