@@ -527,22 +527,23 @@ class EBA(SciRaster):
 # Quali Raster data structures
 
 
-class Basins(QualiRaster):
+class Catchments(QualiRaster):
     """
-    Basins map dataset
+    Catchments map dataset. Each catchment is a class id; the table holds the
+    topology (``Id`` and ``Downstream_Id``). ``Basins`` is an alias.
     """
 
-    def __init__(self, name="BasinsMap"):
+    def __init__(self, name="CatchmentsMap"):
         super().__init__(name, dtype="uint32")
-        self.varname = "Basin"
-        self.varalias = "Bs"
-        self.description = "Ids map of basins"
-        self.units = "basin ID"
+        self.varname = "Catchment"
+        self.varalias = "Ct"
+        self.description = "Ids map of catchments"
+        self.units = "catchment ID"
         self.table = None
 
     @staticmethod
     def get_upstream_ids(basin_id, topology_df, visited=None):
-        """Recursive utility function for listing all upstream basins
+        """Recursive utility function for listing all upstream catchments
 
         :param basin_id: basin id to start
         :type basin_id: int
@@ -560,22 +561,29 @@ class Basins(QualiRaster):
             for i in range(len(_df)):
                 next_id = _df["Id"].values[i]
                 visited.append(next_id)
-                visited = Basins.get_upstream_ids(
+                visited = Catchments.get_upstream_ids(
                     basin_id=next_id, topology_df=topology_df, visited=visited
                 )
         return visited
 
-    def get_basin_aoi(self, basin_id):
+    def get_catchment_aoi(self, catchment_id):
+        """
+        Get the binary AOI of a catchment, including all upstream catchments.
+
+        :param catchment_id: catchment id
+        :type catchment_id: int
+        :return: AOI map of the contributing area
+        :rtype: :class:`AOI`
+        """
         # set aoi map
-        aoi = AOI(name=self.name + "_" + str(basin_id))
+        aoi = AOI(name=self.name + "_" + str(catchment_id))
         aoi.prj = self.prj
         aoi.set_raster_metadata(metadata=self.raster_metadata)
         # get grid
-        lst_ids = [basin_id]
-        grd_aoi = 1.0 * (self.data == basin_id)
-        # get extra upstream basins
-        upstream_ids = Basins.get_upstream_ids(
-            basin_id=basin_id, topology_df=self.table
+        grd_aoi = 1.0 * (self.data == catchment_id)
+        # get extra upstream catchments
+        upstream_ids = Catchments.get_upstream_ids(
+            basin_id=catchment_id, topology_df=self.table
         )
         if len(upstream_ids) > 0:
             for up_id in upstream_ids:
@@ -584,6 +592,21 @@ class Basins(QualiRaster):
         grd_aoi = grd_aoi.astype(np.uint16)
         aoi.set_data(grid=grd_aoi)
         return aoi
+
+    def get_basin_aoi(self, basin_id):
+        """
+        Alias of :meth:`get_catchment_aoi`.
+
+        :param basin_id: catchment id
+        :type basin_id: int
+        :return: AOI map of the contributing area
+        :rtype: :class:`AOI`
+        """
+        return self.get_catchment_aoi(catchment_id=basin_id)
+
+
+# silent alias: "basin" stays valid
+Basins = Catchments
 
 
 class LULC(QualiRaster):

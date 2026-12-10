@@ -12,6 +12,7 @@ Assertions in plain words:
 * ``QualiRaster`` shows the map and the areas, and refuses meaningless statistics.
 * Metadata, AOI and zonal methods work on integer grids without masked cells.
 * ``...Series`` names time series and ``...RasterSeries`` raster series, with no clash.
+* ``Catchments`` gives binary contributing areas; ``Basins`` and ``get_basin_aoi()`` are aliases.
 
 """
 
@@ -587,6 +588,34 @@ class TestSeriesNames(unittest.TestCase):
         self.assertEqual(aet.varalias, "ET24h")
         self.assertEqual(pet.varalias, "PET24h")
         self.assertEqual(pet.units, "mm")
+
+
+class TestCatchments(unittest.TestCase):
+
+    def get_catchments(self):
+        # 3 drains to 2, 2 drains to 1
+        grid = np.ones(shape=(8, 10), dtype="uint32")
+        grid[:, 4:7] = 2
+        grid[:, 7:] = 3
+        ct = spatial.Catchments()
+        ct.set_raster_metadata(metadata=METADATA)
+        ct.set_data(grid=grid)
+        ct.table = pd.DataFrame({"Id": [1, 2, 3], "Downstream_Id": [0, 1, 2]})
+        return ct
+
+    def test_contributing_area(self):
+        aoi = self.get_catchments().get_catchment_aoi(catchment_id=2)
+        # binary, with the upstream catchment
+        self.assertEqual(set(np.unique(aoi.data)), {0, 1})
+        self.assertEqual(int(np.sum(aoi.data == 1)), 8 * 6)
+
+    def test_basin_aliases(self):
+        self.assertIs(spatial.Basins, spatial.Catchments)
+        ct = self.get_catchments()
+        np.testing.assert_array_equal(
+            ct.get_basin_aoi(basin_id=1).data,
+            ct.get_catchment_aoi(catchment_id=1).data,
+        )
 
 
 # SCRIPT
