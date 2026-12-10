@@ -1908,11 +1908,11 @@ class TimeSeries(Univar):
         ``include_eva``       ``False``            Show the annual maxima and their model. Needs the extreme values analysis.
         ``threshold``         None                 Threshold of the highlights: a number, or ``"mean"`` for the mean of the series. None is off. A number is also drawn on the histogram and CDF, and an automatic ``range`` stretches to show it.
         ``threshold_side``    ``"both"``           Side of the highlights: ``"both"``, ``"above"`` or ``"below"``.
-        ``threshold_step``    None                 Not in use. Fills are solid.
-        ``color_above``       None                 Color of the fill above the threshold. None is a blue.
-        ``color_below``       None                 Color of the fill below the threshold. None is a red.
-        ``cmap_above``        None                 Color map of the fill above, used if ``color_above`` is None.
-        ``cmap_below``        None                 Color map of the fill below, used if ``color_below`` is None.
+        ``threshold_step``    None                 Height of the bands of a gradient fill, in units of the variable. None is a solid fill.
+        ``color_above``       None                 Color of the fill above the threshold. Solid fills take it first; gradients go from white to it if there is no ``cmap_above``.
+        ``color_below``       None                 Color of the fill below the threshold, as ``color_above``.
+        ``cmap_above``        None                 Color map of the fill above. Gradients take it first; solid fills take one shade if there is no ``color_above``. None is ``"Blues"``.
+        ``cmap_below``        None                 Color map of the fill below, as ``cmap_above``. None is ``"Reds"``.
         ``gs_*``              auto                 Internal. Replaced by the shared grid of :mod:`plans.viewer`.
         ====================  ===================  =====================================================================================================================
 
@@ -2187,10 +2187,11 @@ class TimeSeries(Univar):
         return float(specs["threshold"])
 
     @staticmethod
-    def get_threshold_shades(color, cmap, default_cmap):
+    def get_threshold_shades(color, cmap, default_cmap, n_bands=1, gradient=False):
         """
-        Get the colors of the fill of one side of the threshold. A color wins
-        over a color map, which gives one shade.
+        Get the colors of the fill of one side of the threshold. Each fill type
+        uses its own setting first: a solid fill takes the color, else one shade
+        of the color map; a gradient takes the color map, else white to the color.
 
         :param color: color of the side, or None
         :type color: str
@@ -2198,12 +2199,22 @@ class TimeSeries(Univar):
         :type cmap: str
         :param default_cmap: color map used if both are None
         :type default_cmap: str
+        :param n_bands: number of bands of a gradient
+        :type n_bands: int
+        :param gradient: get the shades of a gradient, lightest first
+        :type gradient: bool
         :return: colors of the bands, from the threshold outward
         :rtype: list
         """
-        if color is not None:
-            return [color]
-        return [plt.get_cmap(cmap or default_cmap)(0.7)]
+        if not gradient:
+            if color is not None:
+                return [color]
+            return [plt.get_cmap(cmap or default_cmap)(0.7)]
+        if cmap is None and color is not None:
+            ramp = mcolors.LinearSegmentedColormap.from_list("ramp", ["white", color])
+            return [ramp(v) for v in np.linspace(0.25, 1.0, n_bands)]
+        colormap = plt.get_cmap(cmap or default_cmap)
+        return [colormap(v) for v in np.linspace(0.25, 0.95, n_bands)]
 
     @staticmethod
     def add_crossings(x, y, levels):
@@ -2241,8 +2252,9 @@ class TimeSeries(Univar):
     def plot_threshold_fill(data, ax, specs, threshold):
         """
         Fill between the threshold and the series, on the side set by
-        ``threshold_side``. Fills follow the draw style of the line and do not
-        bridge gaps.
+        ``threshold_side``. With a ``threshold_step``, the fill is a gradient of
+        horizontal bands of that height, lightest near the threshold. Fills
+        follow the draw style of the line and do not bridge gaps.
 
         :param data: DataFrame of the series
         :type data: :class:`pandas.DataFrame`
@@ -2262,8 +2274,13 @@ class TimeSeries(Univar):
         # the corners of steps, so the fill follows them
         x, y = mpl.cbook.STEP_LOOKUP_MAP[specs["drawstyle"] or "default"](x, y)
 
+        # bands of the gradient from the threshold outward, the same on both sides
         reach = np.nanmax(np.abs(y - threshold))
-        n_bands, width = 1, reach
+        step = specs["threshold_step"]
+        if step is None:
+            n_bands, width = 1, reach
+        else:
+            n_bands, width = max(1, int(np.ceil(reach / step))), step
         vct_off = np.arange(n_bands + 1) * width
         xf, yf = TimeSeries.add_crossings(
             x=x, y=y, levels=np.concatenate([threshold + vct_off, threshold - vct_off])
@@ -2275,6 +2292,8 @@ class TimeSeries(Univar):
                 color=specs[f"color_{side}"],
                 cmap=specs[f"cmap_{side}"],
                 default_cmap=default_cmap,
+                n_bands=n_bands,
+                gradient=step is not None,
             )
             vct_d = sign * (yf - threshold)  # distance to the threshold, on this side
             for k in range(n_bands):

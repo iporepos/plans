@@ -740,6 +740,42 @@ class TestThreshold(unittest.TestCase):
         self.assertEqual(line_threshold.get_linestyle(), "--")
         self.assertAlmostEqual(line_threshold.get_ydata()[0], ts.data["v"].mean())
 
+    def test_shades(self):
+        get = TimeSeries.get_threshold_shades
+        blues = plt.get_cmap("Blues")
+        # nothing, color only, cmap only and both: solid and gradient
+        ls_cases = [
+            (None, None, blues(0.7), blues(0.25)),
+            ("red", None, "red", (1.0, 0.75, 0.75, 1.0)),
+            (None, "Greens", plt.get_cmap("Greens")(0.7), plt.get_cmap("Greens")(0.25)),
+            ("red", "Greens", "red", plt.get_cmap("Greens")(0.25)),
+        ]
+        for color, cmap, solid, first in ls_cases:
+            with self.subTest(color=color, cmap=cmap):
+                kwargs = {"color": color, "cmap": cmap, "default_cmap": "Blues"}
+                self.assertEqual(get(**kwargs), [solid])
+                ls = get(n_bands=3, gradient=True, **kwargs)
+                self.assertEqual(len(ls), 3)
+                np.testing.assert_allclose(ls[0], first, atol=0.01)
+
+    def test_gradient(self):
+        # the farthest value is 8 below: 8 bands on each side
+        ts = self.make(values=np.array([7.0, 10.0, -1.0, 7.0]))
+        ax = self.get_ax(ts=ts, threshold=7, threshold_step=1)
+        ls_fills = self.get_fills(ax=ax)
+        self.assertEqual(len(ls_fills), 16)
+        ls_above, ls_below = ls_fills[:8], ls_fills[8:]
+        # lightest near the threshold, same band for the same distance
+        reds = plt.get_cmap("Reds")
+        vct_pos = np.linspace(0.25, 0.95, 8)
+        for k in [0, 7]:
+            np.testing.assert_allclose(ls_below[k].get_facecolor()[0], reds(vct_pos[k]))
+        # each band between its levels: 3 bands above have area
+        for k, fill in enumerate(ls_above[:3]):
+            vct_y = fill.get_paths()[0].vertices[:, 1]
+            self.assertGreaterEqual(vct_y.min(), 7 + k - 1e-9)
+            self.assertLessEqual(vct_y.max(), 7 + k + 1 + 1e-9)
+
     def get_side_axes(self, ts, **specs):
         ts.view_specs.update(specs, layout="mini")
         fig = ts.view(show=False, return_fig=True)
