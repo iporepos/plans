@@ -603,7 +603,7 @@ class Univar(DataSet):
                 "color": "tab:grey",
                 "color_hist": "tab:grey",
                 "color_cdf": "black",
-                "color_mean": "red",
+                "color_mean": "0.35",
                 "color_mean_text": None,
                 # cmaps
                 "scheme_cmap": "equal",
@@ -619,7 +619,7 @@ class Univar(DataSet):
                 # mean
                 "plot_mean": True,
                 "plot_mean_data": False,
-                "linestyle_mean": "solid",
+                "linestyle_mean": "dashed",
                 "pad_mean": 1,
                 "plot_mean_label": True,
                 # histogram
@@ -704,7 +704,7 @@ class Univar(DataSet):
         ``data_legend``       ``False``          Show the legend of the data panel.
         ``color_hist``        ``"tab:grey"``     Color of the histogram.
         ``color_cdf``         ``"black"``        Color of the CDF.
-        ``color_mean``        ``"red"``          Color of the mean line.
+        ``color_mean``        ``"0.35"``         Color of the mean line.
         ``color_mean_text``   None               Color of the mean label. None is gray.
         ``scheme_cmap``       ``"equal"``        Color scheme: ``"continuous"``, or classes by ``"equal"``, ``"quantiles"`` and other schemes of :func:`plans.stochastic.binning.get_bins`.
         ``n_classes_cmap``    ``5``              Number of classes of the color map. Not used if ``"continuous"``.
@@ -716,7 +716,7 @@ class Univar(DataSet):
         ``range_x``           None               Range of the x axis, as ``[low, high]``. None is set from the data.
         ``plot_mean``         ``True``           Show the mean line.
         ``plot_mean_data``    ``False``          Show the mean line also on the data panel.
-        ``linestyle_mean``    ``"solid"``        Line style of the mean.
+        ``linestyle_mean``    ``"dashed"``       Line style of the mean.
         ``pad_mean``          ``1``              Spaces between the mean label and its line.
         ``plot_mean_label``   ``True``           Show the mean label.
         ``hist_density``      ``True``           Not in use.
@@ -1663,7 +1663,7 @@ class GeoUnivar(Univar):
         ``data_legend``       ``False``          Show the legend of the data panel.
         ``color_hist``        ``"tab:grey"``     Color of the histogram.
         ``color_cdf``         ``"black"``        Color of the CDF.
-        ``color_mean``        ``"red"``          Color of the mean line.
+        ``color_mean``        ``"0.35"``         Color of the mean line.
         ``color_mean_text``   None               Color of the mean label. None is gray.
         ``scheme_cmap``       ``"equal"``        Color scheme: ``"continuous"``, or classes by ``"equal"``, ``"quantiles"`` and other schemes of :func:`plans.stochastic.binning.get_bins`. Outer classes reach the ends of ``range``.
         ``n_classes_cmap``    ``5``              Number of classes of the color map. Not used if ``"continuous"``.
@@ -1675,7 +1675,7 @@ class GeoUnivar(Univar):
         ``range_x``           None               Range of the x axis, as ``[low, high]``. None is set from the data.
         ``plot_mean``         ``True``           Show the mean line.
         ``plot_mean_data``    ``False``          Show the mean line also on the data panel.
-        ``linestyle_mean``    ``"solid"``        Line style of the mean.
+        ``linestyle_mean``    ``"dashed"``       Line style of the mean.
         ``pad_mean``          ``1``              Spaces between the mean label and its line.
         ``plot_mean_label``   ``True``           Show the mean label.
         ``hist_density``      ``True``           Not in use.
@@ -2403,7 +2403,7 @@ class Bivar(DataSet):
                 "color_model": "black",
                 "color_error": "tab:grey",
                 "color_variance": "darkred",
-                "color_mean": "red",
+                "color_mean": "0.35",
                 "color_mean_text": None,
                 # alphas
                 "alpha": 0.8,
@@ -2415,7 +2415,7 @@ class Bivar(DataSet):
                 "range_e": None,
                 # mean
                 "plot_mean": True,
-                "linestyle_mean": "solid",
+                "linestyle_mean": "dashed",
                 "pad_mean": 1,
                 "plot_mean_label": True,
                 # histogram -- None bins uses Freedman-Diaconis rule
@@ -2730,7 +2730,7 @@ class Bivar(DataSet):
         ``color_model``        ``"black"``     Color of the model.
         ``color_error``        ``"tab:grey"``  Color of the errors.
         ``color_variance``     ``"darkred"``   Color of the error variance.
-        ``color_mean``         ``"red"``       Color of the mean line.
+        ``color_mean``         ``"0.35"``      Color of the mean line.
         ``color_mean_text``    None            Color of the mean label. None is gray.
         ``alpha``              ``0.8``         Opacity of the data.
         ``alpha_hist``         ``1``           Opacity of the histogram.
@@ -2739,7 +2739,7 @@ class Bivar(DataSet):
         ``range_x``            None            Range of the x axis, as ``[low, high]``. None is set from the data.
         ``range_e``            None            Range of the errors, as ``[low, high]``. None is symmetric, set from the data.
         ``plot_mean``          ``True``        Show the mean line.
-        ``linestyle_mean``     ``"solid"``     Line style of the mean.
+        ``linestyle_mean``     ``"dashed"``    Line style of the mean.
         ``pad_mean``           ``1``           Spaces between the mean label and its line.
         ``plot_mean_label``    ``True``        Show the mean label.
         ``bins``               None            Number of histogram bins. None uses the Freedman-Diaconis rule.

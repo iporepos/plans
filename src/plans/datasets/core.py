@@ -1845,7 +1845,7 @@ class TimeSeries(Univar):
         ``data_legend``       ``False``            Show the legend of the data panel.
         ``color_hist``        ``"tab:grey"``       Color of the histogram.
         ``color_cdf``         ``"black"``          Color of the CDF.
-        ``color_mean``        ``"red"``            Color of the mean line.
+        ``color_mean``        ``"0.35"``           Color of the mean line.
         ``color_mean_text``   None                 Color of the mean label. None is gray.
         ``scheme_cmap``       ``"equal"``          Classes of the color map: ``"equal"``, ``"quantiles"`` or other schemes of :func:`plans.stochastic.binning.get_bins`.
         ``n_classes_cmap``    ``5``                Number of classes of the color map.
@@ -1857,7 +1857,7 @@ class TimeSeries(Univar):
         ``range_x``           None                 Range of the x axis, as ``[low, high]``. None is the time span with ``pad_x``.
         ``plot_mean``         ``True``             Show the mean line.
         ``plot_mean_data``    ``False``            Show the mean line also on the data panel.
-        ``linestyle_mean``    ``"solid"``          Line style of the mean.
+        ``linestyle_mean``    ``"dashed"``         Line style of the mean.
         ``pad_mean``          ``1``                Spaces between the mean label and its line.
         ``plot_mean_label``   ``True``             Show the mean label.
         ``hist_density``      ``True``             Not in use.
@@ -2358,7 +2358,6 @@ class TimeSeries(Univar):
 
         specs["layout"] = "mini"
         specs["data_legend"] = True
-        specs["linestyle_mean"] = "dashed"
         specs["alpha_hist"] = 0.75
         specs["alpha_cdf"] = 1.0
 
@@ -2396,12 +2395,10 @@ class TimeSeries(Univar):
         # colors are the same from data
         ts1.view_specs["color_hist"] = ts1.view_specs["color"]
         ts1.view_specs["color_cdf"] = ts1.view_specs["color"]
-        ts1.view_specs["color_mean"] = ts1.view_specs["color"]
 
         ts2.view_specs["color"] = ts2.view_specs["color"]
         ts2.view_specs["color_hist"] = ts2.view_specs["color"]
         ts2.view_specs["color_cdf"] = ts2.view_specs["color"]
-        ts2.view_specs["color_mean"] = ts2.view_specs["color"]
 
         # label is the name
         ts1.view_specs["data_label"] = ts1.name
@@ -3328,6 +3325,8 @@ class TimeSeriesCollection(Collection):
             "histtype": "bar",  # "step" draws outlines only
             "bins": 30,  # common bins for all histograms
             "plot_mean": True,
+            "color_mean": None,  # None keeps the one of each series
+            "linestyle_mean": None,
             "legend": True,
             # background series (large collections or highlight mode)
             "highlight": None,  # list of names drawn in color
@@ -3772,7 +3771,6 @@ class TimeSeriesCollection(Collection):
                     "color": color,
                     "color_hist": color,
                     "color_cdf": color,
-                    "color_mean": color,
                     "data_label": label if is_fore else None,
                     "data_legend": False,
                     "linewidth": specs["linewidth"],
@@ -3794,7 +3792,6 @@ class TimeSeriesCollection(Collection):
                     # mean lines without labels
                     "plot_mean": specs["plot_mean"],
                     "plot_mean_label": False,
-                    "linestyle_mean": "dashed",
                     "zorder_data": zorder,
                     "zorder_histh": zorder,
                     "zorder_cdf": zorder,
@@ -3810,6 +3807,7 @@ class TimeSeriesCollection(Collection):
                         "plot_mean": False,
                     }
                 )
+            self._set_mean_specs(sp=sp, specs=specs)
             # no rows: the panel is still set up, but without the line
             is_hidden = not is_fore and not specs["plot_background"]
             df_series = ts.data.iloc[:0] if is_hidden else ts.data
@@ -3836,6 +3834,16 @@ class TimeSeriesCollection(Collection):
 
         viewer.clear_xticks(axes=axes)
         self._set_series_legend(axes=axes, specs=specs)
+        return None
+
+    def _set_mean_specs(self, sp, specs):
+        """
+        Set the mean line of a series from the collection specs, if given there.
+        Otherwise the series keeps its own.
+        """
+        for key in ("color_mean", "linestyle_mean"):
+            if specs.get(key) is not None:
+                sp[key] = specs[key]
         return None
 
     def _set_series_legend(self, axes, specs):
@@ -3947,16 +3955,15 @@ class TimeSeriesCollection(Collection):
                         {
                             "color_hist": color,
                             "color_cdf": color,
-                            "color_mean": color,
                             "bins": vct_bins,
                             "bins_density": False,
                             "alpha_hist": specs["alpha_hist"],
                             "histtype": specs["histtype"],
                             "plot_mean": specs["plot_mean"],
                             "plot_mean_label": False,
-                            "linestyle_mean": "dashed",
                         }
                     )
+                self._set_mean_specs(sp=sp, specs=specs)
                 TimeSeries.plot_series(data=ts.data, ax=ax_series, specs=sp)
 
                 if len(ls_lateral) > 0:
@@ -4091,6 +4098,8 @@ class TimeSeriesCollection(Collection):
         ``histtype``               ``"bar"``        Type of overlaid histograms. ``"step"`` draws outlines only.
         ``bins``                   ``30``           Number of common bins of overlaid histograms.
         ``plot_mean``              ``True``         Show mean lines on overlaid histograms and CDFs.
+        ``color_mean``             None             Color of the mean lines. None keeps the one of each series.
+        ``linestyle_mean``         None             Line style of the mean lines. None keeps the one of each series.
         ``legend``                 ``True``         Show the legend of overlaid series.
         ``highlight``              None             Names of the series drawn in color, in the ``series`` layouts.
         ``plot_background``        ``True``         Show the background lines on the series panel.
@@ -4767,6 +4776,8 @@ class TimeSeriesCluster(TimeSeriesCollection):
         ``histtype``               ``"bar"``          Type of overlaid histograms. ``"step"`` draws outlines only.
         ``bins``                   ``30``             Number of common bins of overlaid histograms.
         ``plot_mean``              ``True``           Show mean lines on overlaid histograms and CDFs.
+        ``color_mean``             None               Color of the mean lines. None keeps the one of each series.
+        ``linestyle_mean``         None               Line style of the mean lines. None keeps the one of each series.
         ``legend``                 ``True``           Show the legend of overlaid series.
         ``highlight``              None               Names of the series drawn in color, in the ``series`` layouts.
         ``plot_background``        ``True``           Show the background lines on the series panel.
@@ -5148,6 +5159,8 @@ class TimeSeriesEnsemble(TimeSeriesCollection):
         ``histtype``               ``"bar"``        Type of overlaid histograms. ``"step"`` draws outlines only.
         ``bins``                   ``30``           Number of common bins of overlaid histograms.
         ``plot_mean``              ``True``         Show mean lines on overlaid histograms and CDFs.
+        ``color_mean``             None             Color of the mean lines. None keeps the one of each series.
+        ``linestyle_mean``         None             Line style of the mean lines. None keeps the one of each series.
         ``legend``                 ``True``         Show the legend of overlaid series.
         ``highlight``              None             Names of the series drawn in color, in the ``series`` layouts.
         ``plot_background``        ``True``         Show the background lines on the series panel.
@@ -5428,6 +5441,8 @@ class SeasonalEnsemble(TimeSeriesEnsemble):
         ``histtype``               ``"bar"``          Type of overlaid histograms. ``"step"`` draws outlines only.
         ``bins``                   ``30``             Number of common bins of overlaid histograms.
         ``plot_mean``              ``True``           Show mean lines on overlaid histograms and CDFs.
+        ``color_mean``             None               Color of the mean lines. None keeps the one of each series.
+        ``linestyle_mean``         None               Line style of the mean lines. None keeps the one of each series.
         ``legend``                 ``True``           Show the legend of overlaid series.
         ``highlight``              None               Names of the series drawn in color, in the ``series`` layouts.
         ``plot_background``        ``True``           Show the background lines on the series panel.

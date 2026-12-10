@@ -36,6 +36,7 @@ import warnings
 
 # External imports
 # =======================================================================
+import matplotlib.colors as mcolors
 import matplotlib.dates as mdates
 import numpy as np
 import pandas as pd
@@ -555,6 +556,25 @@ class TestStackedLayout(unittest.TestCase):
         self.assertEqual(axes[4].get_xlabel(), "%")
         self.assertEqual(ax_series.get_xlabel(), "")
         self.assertEqual(axes[3].get_xlabel(), "Date")
+
+    def test_mean_lines(self):
+        def get_means(ax):
+            return [(c.get_color()[0], c.get_linestyle()[0][1]) for c in ax.collections]
+
+        self.tsc.view_specs["layout"] = "stacked"
+        self.tsc.view_specs["panels"] = [["A", "B"]]
+        self.tsc.collection["A"].view_specs["color_mean"] = "tab:green"
+        # the setting of each series, or the default
+        ls_means = get_means(ax=self.get_fig().get_axes()[1])
+        np.testing.assert_allclose(ls_means[0][0], mcolors.to_rgba("tab:green"))
+        np.testing.assert_allclose(ls_means[1][0], mcolors.to_rgba("0.35"))
+        self.assertIsNotNone(ls_means[1][1])
+        # the setting of the collection wins
+        self.tsc.view_specs["color_mean"] = "tab:red"
+        self.tsc.view_specs["linestyle_mean"] = "solid"
+        for color, dashes in get_means(ax=self.get_fig().get_axes()[1]):
+            np.testing.assert_allclose(color, mcolors.to_rgba("tab:red"))
+            self.assertIsNone(dashes)
 
     def test_title_near_own_panel(self):
         self.tsc.view_specs["panels"] = [["A"], ["B"]]

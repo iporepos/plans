@@ -34,6 +34,7 @@ import unittest
 # External imports
 # =======================================================================
 import matplotlib.pyplot as plt
+import matplotlib.colors as mcolors
 import matplotlib.dates as mdates
 import numpy as np
 import pandas as pd
@@ -547,6 +548,45 @@ class TestTimeSeries(unittest.TestCase):
         for ax in fig.get_axes():
             self.assertEqual(ax.get_ylim(), (0.0, 50.0))
         plt.close(fig)
+
+    def assert_mean_line(self, ax, color, dashed=True):
+        # mean lines are the line collections of the side panels
+        coll = ax.collections[0]
+        np.testing.assert_allclose(coll.get_color()[0], mcolors.to_rgba(color))
+        self.assertEqual(coll.get_linestyle()[0][1] is not None, dashed)
+
+    def test_mean_line_default(self):
+        axes = self.get_fig(ts=self.get_generated(), layout="mini").get_axes()
+        for ax in axes[1:]:
+            self.assert_mean_line(ax=ax, color="0.35")
+
+    def test_compare_mean_lines(self):
+        def get_side_axes(specs):
+            low, high = TimeSeries(name="Low"), TimeSeries(name="High")
+            low.view_specs["color_mean"] = "tab:green"
+            for ts in (low, high):
+                ts.generate(start="2020-01-01", end="2020-12-31", seed=1, inplace=True)
+            fig = TimeSeries.view_compare_times_series(
+                low, high, specs=specs, return_fig=True
+            )
+            self.addCleanup(plt.close, fig)
+            return fig.get_axes()[1:]
+
+        # the default, and a setting per series
+        for ax in get_side_axes(specs={"title": "Compare"}):
+            self.assertEqual(len(ax.collections), 2)
+            self.assert_mean_line(ax=ax, color="tab:green")
+            np.testing.assert_allclose(
+                ax.collections[1].get_color()[0], mcolors.to_rgba("0.35")
+            )
+        # a setting in specs, for both
+        specs = {"title": "Compare", "color_mean": "tab:red", "linestyle_mean": "solid"}
+        for ax in get_side_axes(specs=specs):
+            for coll in ax.collections:
+                np.testing.assert_allclose(
+                    coll.get_color()[0], mcolors.to_rgba("tab:red")
+                )
+                self.assertIsNone(coll.get_linestyle()[0][1])
 
     def test_standardize_grid(self):
         # frequency, data dates, expected grid start, expected grid end
