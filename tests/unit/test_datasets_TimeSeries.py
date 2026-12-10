@@ -21,6 +21,7 @@ The test suite verifies that:
 * ``get_coverage`` and ``get_normal`` return known values.
 * ``get_anomaly`` matches calendar-month, brute-force and single normals,
   removes an hourly cycle and rejects bad windows.
+* ``get_anomaly_series`` gives a plain series with the plot presets.
 * Series, histogram and CDF share the y limits, and mean lines are dashed gray.
 * Threshold highlights fill exactly to the crossings, follow steps, keep gaps
   and check their specs.
@@ -1011,6 +1012,32 @@ class TestAnomaly(unittest.TestCase):
         # fewer than two reference values: blank
         df = ts.get_anomaly(start="2001-01-01 00:00", end="2001-01-01 00:30")
         self.assertTrue(df["normal"].isna().all())
+
+    def test_series(self):
+        ts = self.make(freq="MS", cls=RainSeries)
+        ts.normal_period = ("1996-01-01", "2000-12-31")
+        df = ts.get_anomaly()
+        for kind, field, units, step in [
+            ("absolute", "anomaly", ts.units, None),
+            ("relative", "anomaly_rel", "%", None),
+            ("standard", "zscore", "z-score", 0.5),
+        ]:
+            with self.subTest(kind=kind):
+                ts_anomaly = ts.get_anomaly_series(kind=kind)
+                # a plain series, not the child class
+                self.assertIs(type(ts_anomaly), TimeSeries)
+                self.assertEqual(ts_anomaly.units, units)
+                np.testing.assert_allclose(
+                    ts_anomaly.data[ts.varfield], df[field], equal_nan=True
+                )
+                specs = ts_anomaly.view_specs
+                self.assertEqual(specs["threshold"], 0)
+                self.assertEqual(specs["threshold_side"], "both")
+                self.assertEqual(specs["threshold_step"], step)
+                self.assertIn(kind, specs["title"])
+                self.assertIn("1996-01-01 to 2000-12-31", specs["title"])
+        with self.assertRaises(ValueError):
+            ts.get_anomaly_series(kind="percent")
 
     def test_attributes_stay(self):
         ts = self.make(freq="MS")

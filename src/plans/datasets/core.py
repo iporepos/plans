@@ -3241,6 +3241,62 @@ class TimeSeries(Univar):
         df["sd"] = sd
         return df
 
+    def get_anomaly_series(self, kind="absolute"):
+        """
+        Get the anomalies of :meth:`get_anomaly` as a new plain
+        :class:`TimeSeries`, ready to view: threshold at 0 on both sides, blue
+        above and red below, and a gradient with steps of 0.5 for ``"standard"``.
+        Its ``view_specs`` can be changed before the view.
+
+        :param kind: ``"absolute"`` (units of the variable), ``"relative"``
+            (percent) or ``"standard"`` (z-score)
+        :type kind: str
+        :return: series of anomalies, with the name and variable of this one
+        :rtype: :class:`TimeSeries`
+        """
+        dc_kinds = {
+            "absolute": ("anomaly", self.units),
+            "relative": ("anomaly_rel", "%"),
+            "standard": ("zscore", "z-score"),
+        }
+        if kind not in dc_kinds:
+            raise ValueError(
+                "kind must be one of {}".format(", ".join(map(repr, dc_kinds)))
+            )
+        field, units = dc_kinds[kind]
+        df = self.get_anomaly()
+
+        ts = TimeSeries(name=self.name, alias=self.alias)
+        ts.varname, ts.varalias, ts.varfield = (
+            self.varname,
+            self.varalias,
+            self.varfield,
+        )
+        ts.units = units
+        ts.set_data(
+            input_df=df[[self.dtfield, field]],
+            input_dtfield=self.dtfield,
+            input_varfield=field,
+        )
+
+        # reference period, as dates
+        period = self.normal_period if self.normal_period is not None else (None, None)
+        ls_dates = [
+            pd.Timestamp(d if d is not None else default).strftime("%Y-%m-%d")
+            for d, default in zip(period, self.get_range_datetime())
+        ]
+        ts.view_specs.update(
+            {
+                "title": "Anomaly ({}) | {} | {} ({}) | Reference {} to {}".format(
+                    kind, self.name, self.varname, self.varalias, *ls_dates
+                ),
+                "threshold": 0,
+                "threshold_side": "both",
+                "threshold_step": 0.5 if kind == "standard" else None,
+            }
+        )
+        return ts
+
 
 # Chronological classes - collections
 # -----------------------------------------------------------------------
