@@ -11,6 +11,7 @@ Assertions in plain words:
 * The helper geometry is in map coordinates, and is seen on the map.
 * ``QualiRaster`` shows the map and the areas, and refuses meaningless statistics.
 * Metadata, AOI and zonal methods work on integer grids without masked cells.
+* ``...Series`` names time series and ``...RasterSeries`` raster series, with no clash.
 
 """
 
@@ -47,6 +48,7 @@ from plans import viewer
 from plans.datasets.analyst import GeoUnivar, Univar
 from plans.datasets.core import QualiRaster, RasterCollection, SciRaster, Zones
 from plans.datasets.spatial import AOI, Elevation
+from plans.datasets import chrono, spatial
 
 # ... {develop}
 
@@ -563,6 +565,28 @@ class TestQualiRaster(unittest.TestCase):
         zones.set_data(grid=np.arange(80, dtype="uint32").reshape(8, 10) % 4 + 1)
         self.assertEqual(len(zones.table), 4)
         self.assertEqual(zones.get_stats()["count"], 80)
+
+
+class TestSeriesNames(unittest.TestCase):
+
+    def test_names_do_not_clash(self):
+        # ...Series is a time series, ...RasterSeries a raster series
+        import plans.datasets as ds
+
+        self.assertIs(ds.AETSeries, chrono.AETSeries)
+        self.assertIs(ds.AETRasterSeries, spatial.AETRasterSeries)
+        for old in ["ETSeries", "NDVISeries", "LULCSeries"]:
+            with self.subTest(old=old):
+                self.assertFalse(hasattr(ds, old))
+
+    def test_evapotranspiration_series(self):
+        self.assertEqual(chrono.AETSeries().varfield, "et")
+        self.assertEqual(chrono.PETSeries().varfield, "pet")
+        aet = spatial.AETRasterSeries(name="aet")
+        pet = spatial.PETRasterSeries(name="pet")
+        self.assertEqual(aet.varalias, "ET24h")
+        self.assertEqual(pet.varalias, "PET24h")
+        self.assertEqual(pet.units, "mm")
 
 
 # SCRIPT

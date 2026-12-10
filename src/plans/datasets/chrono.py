@@ -241,9 +241,10 @@ class StreamflowSeries(WaterBalanceSeries):
         return df
 
 
-class ETSeries(WaterBalanceSeries):
+class AETSeries(WaterBalanceSeries):
     """
-    A class for representing and working with ET data.
+    A class for representing and working with actual evapotranspiration (AET) data.
+    The data field stays ``et``.
 
     **Notes**
 
@@ -255,7 +256,7 @@ class ETSeries(WaterBalanceSeries):
 
     """
 
-    def __init__(self, name="MyETSeries", alias=None):
+    def __init__(self, name="MyAETSeries", alias=None):
         # Use the superior initialization from the parent class
         super().__init__(name, alias=alias)
         self.varname = "ET"
@@ -275,7 +276,7 @@ class ETSeries(WaterBalanceSeries):
 
 class PETSeries(WaterBalanceSeries):
     """
-    A class for representing and working with PET data.
+    A class for representing and working with potential evapotranspiration (PET) data.
 
     **Notes**
 

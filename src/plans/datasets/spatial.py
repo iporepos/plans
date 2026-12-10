@@ -268,6 +268,27 @@ class ET24h(SciRaster):
         return None
 
 
+class PET24h(ET24h):
+    """
+    PET 24h raster map dataset.
+    """
+
+    def __init__(self, name, date):
+        """
+        Initialize dataset.
+
+        :param name: name of map
+        :type name: str
+        :param date: date of map in ``yyyy-mm-dd``
+        :type date: str
+        """
+        super().__init__(name=name, date=date)
+        self.varname = "Daily Potential Evapotranspiration"
+        self.varalias = "PET24h"
+        self.description = "Daily Potential Evapotranspiration"
+        self._set_view_specs()
+
+
 class Hydrology(SciRaster):
     """
     Primitive hydrology raster map dataset.
@@ -924,7 +945,11 @@ class LDD(QualiHard):
         return df_aux
 
 
-class NDVISeries(RasterSeries):
+class NDVIRasterSeries(RasterSeries):
+    """
+    A :class:`RasterSeries` for holding NDVI maps
+    """
+
     def __init__(self, name):
         # instantiate raster sample
         rst_aux = NDVI(name="dummy", datetime=None)
@@ -965,7 +990,11 @@ class NDVISeries(RasterSeries):
         return None
 
 
-class ETSeries(RasterSeries):
+class AETRasterSeries(RasterSeries):
+    """
+    A :class:`RasterSeries` for holding daily actual evapotranspiration (AET) maps
+    """
+
     def __init__(self, name):
         # instantiate raster sample
         rst_aux = ET24h(name="dummy", date=None)
@@ -996,6 +1025,48 @@ class ETSeries(RasterSeries):
         """
         # create raster
         rst_aux = ET24h(name=name, date=datetime)
+        # read file
+        rst_aux.load_asc(file=file_data)
+        # append to test_collection
+        self.append(new_object=rst_aux)
+        # load prj file
+        rst_aux.load_prj(file=prj_file)
+        # delete aux
+        del rst_aux
+        return None
+
+
+class PETRasterSeries(AETRasterSeries):
+    """
+    A :class:`RasterSeries` for holding daily potential evapotranspiration (PET) maps
+    """
+
+    def __init__(self, name):
+        # instantiate raster sample
+        rst_aux = PET24h(name="dummy", date=None)
+        super().__init__(name=name)
+        self.varname = rst_aux.varname
+        self.varalias = rst_aux.varalias
+        # remove
+        del rst_aux
+
+    def load_data(self, name, datetime, file_data, prj_file):
+        """
+        Load a :class:`PET24h` object from a raster file.
+
+        :param name: name attribute
+        :type name: str
+        :param datetime: datetime attribute, defaults to None
+        :type datetime: str
+        :param file_data: path to raster file
+        :type file_data: str
+        :param prj_file: path to projection file
+        :type prj_file: str
+        :return: None
+        :rtype: None
+        """
+        # create raster
+        rst_aux = PET24h(name=name, date=datetime)
         # read file
         rst_aux.load_asc(file=file_data)
         # append to test_collection
@@ -1050,7 +1121,7 @@ class AOICollection(QualiRasterCollection):
         return None
 
 
-class LULCSeries(QualiRasterSeries):
+class LULCRasterSeries(QualiRasterSeries):
     """
     A :class:`QualiRasterSeries` for holding Land Use and Land Cover maps
     """
