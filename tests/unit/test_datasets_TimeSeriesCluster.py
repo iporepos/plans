@@ -20,6 +20,7 @@ The test suite verifies that:
 * Gaps are filled from other sites, aligned by datetime, without touching observed values.
 * Figures are built for the cluster layouts without writing files.
 * The stacked layout of a collection follows its panels, and bad panels raise.
+* Coverage, trends and trend maps match known yearly series.
 
 """
 # IMPORTS
@@ -250,6 +251,49 @@ class TestTimeSeriesCluster(unittest.TestCase):
                 fig = tsc.view(show=False, return_fig=True)
                 self.assertEqual(len(fig.get_axes()[0].get_yticks()), 0)
                 plt.close(fig)
+
+
+class TestTrends(unittest.TestCase):
+
+    def setUp(self):
+        dates = pd.date_range(start="1951-12-31", periods=30, freq="YE")
+        self.tsc = TimeSeriesCluster(name="TestCluster", base_object=TimeSeries)
+        # slopes per year of -1, 0 and 2; site C misses its first 15 years
+        for name, slope, x in [("A", -1.0, 0.0), ("B", 0.0, 1.0), ("C", 2.0, 2.0)]:
+            ts = TimeSeries(name=name, alias=name)
+            df = pd.DataFrame(
+                {"datetime": dates, "v": 50 + slope * np.arange(start=0, stop=30)}
+            )
+            if name == "C":
+                df = df.iloc[15:]
+            ts.set_data(input_df=df, input_dtfield="datetime", input_varfield="v")
+            ts.x, ts.y = x, 10.0
+            self.tsc.append(new_object=ts)
+        self.tsc.update(details=True)
+
+    def test_coverage(self):
+        df = self.tsc.get_coverage(
+            start="1951-01-01",
+            end="1980-12-31",
+            min_fraction=0.5,
+            edge_years=5,
+            edge_min=3,
+        )
+        self.assertEqual(list(df["passed"]), [True, True, False])
+        df = self.tsc.get_coverage(
+            start="1951-01-01", end="1980-12-31", min_fraction=0.5
+        )
+        self.assertTrue(df["passed"].all())
+        with self.assertRaises(ValueError):
+            self.tsc.get_coverage(start="1951-01-01", end="1980-12-31", edge_years=5)
+
+    def test_trends_and_map(self):
+        df = self.tsc.get_trends(names=["A", "C"])
+        np.testing.assert_allclose(df["slope"], [-1.0, 2.0])
+        np.testing.assert_allclose(df["x"], [0.0, 2.0])
+        gv = self.tsc.get_trend_map(trends=df, scale=10, crs="EPSG:4326")
+        np.testing.assert_allclose(gv.data[gv.varfield], [-10.0, 20.0])
+        self.assertEqual(gv.view_specs["range"], (-20.0, 20.0))
 
 
 class TestSeriesLegend(unittest.TestCase):

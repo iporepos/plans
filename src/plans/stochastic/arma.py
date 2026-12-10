@@ -24,6 +24,10 @@ Parameters map to symbols as ``start`` :math:`b`, ``slope`` :math:`a`, ``amplitu
 Three operations link observed data, parameters and synthetic data:
 :func:`fit_params` goes from data to parameters, :func:`decompose` splits data into
 components given the parameters, and :func:`build` makes a series from parameters.
+
+Trend tests take the same view of a series: :func:`get_trend` estimates the slope
+with Theil-Sen and tests it with Mann-Kendall, with the variance corrected for the
+AR(1) memory. They work on a regular grid where gaps are NaN, so slopes are per step.
 """
 
 # IMPORTS
@@ -53,6 +57,10 @@ __all__ = [
     "fit_params",
     "decompose",
     "build",
+    "get_phi",
+    "sen_slope",
+    "mann_kendall",
+    "get_trend",
     "get_floor",
     "describe",
     "make_params",
@@ -346,8 +354,7 @@ def fit_params(x, period):
     # memory and shocks from the centered remainder
     r = -_residuals(p=best.x)
     r = r - np.mean(a=r)
-    denominator = np.sum(a=r[:-1] ** 2)
-    phi = 0.0 if denominator == 0 else np.sum(a=r[:-1] * r[1:]) / denominator
+    phi = get_phi(x=r)
     if np.abs(phi) >= 1:
         raise ValueError(f"The remainder is not stationary: phi = {phi}")
     sigma = np.std(a=r[1:] - phi * r[:-1])
@@ -437,6 +444,257 @@ def build(params, n, seed=None, shocks=None):
         power=params["power"],
     )
     return trend + cycle + r
+
+
+# FUNCTIONS -- Trend tests
+# =======================================================================
+
+
+def _get_valid(x, n_min=3):
+    """Get the steps and values without NaN, checking the sample size."""
+    x = np.asarray(x, dtype=float)
+    t = np.arange(start=0, stop=len(x))
+    mask = ~np.isnan(x)
+    if np.sum(a=mask) < n_min:
+        raise ValueError(f"x must have at least {n_min} values that are not NaN")
+    return t[mask], x[mask]
+
+
+def _get_mk_factor(n, phi):
+    r"""
+    Get the variance factor of Mann-Kendall for AR(1) memory.
+
+    It is the Hamed-Rao factor with the autocorrelation at lag :math:`k` taken
+    as :math:`\varphi^k`. Memory that is not positive gives 1.
+
+    .. math::
+
+        \frac{n}{n^*} = 1 + \frac{2}{n (n-1) (n-2)}
+        \sum_{k=1}^{n-3} (n-k)(n-k-1)(n-k-2) \, \varphi^k
+
+    See Hamed & Rao (1998) for the original factor.
+    """
+    if phi <= 0 or n < 4:
+        return 1.0
+    k = np.arange(start=1, stop=n - 2)
+    terms = (n - k) * (n - k - 1) * (n - k - 2) * np.power(phi, k)
+    return float(1 + 2 * np.sum(a=terms) / (n * (n - 1) * (n - 2)))
+
+
+def get_phi(x, method="regression"):
+    r"""
+    Get the AR(1) memory of a series, after removing its mean.
+
+    Only pairs of consecutive steps with both values present count in the
+    numerator, so gaps (NaN) are allowed. Two estimators:
+
+    .. math::
+
+        \hat{\varphi}_{\text{regression}} = \frac{\sum_t R_{t-1} R_t}{\sum_t R_{t-1}^2},
+        \qquad
+        \hat{\varphi}_{\text{acf}} = \frac{\sum_t R_{t-1} R_t}{\sum_{\text{all}} R_t^2}
+
+    ``regression`` is the one of :func:`fit_params`. It can exceed 1 when gaps
+    or jumps leave few pairs. ``acf`` is the usual lag-1 autocorrelation, always
+    inside [-1, 1] and slightly lower, as used by trend tests.
+
+    .. note::
+
+        Both are biased low on short series, roughly by :math:`(1 + 4\varphi)/n`.
+
+    :param x: series, with NaN for gaps
+    :type x: :class:`numpy.ndarray`
+    :param method: estimator, ``regression`` or ``acf``
+    :type method: str
+    :return: memory. It is 0 when there are no valid pairs.
+    :rtype: float
+    """
+    r = np.asarray(x, dtype=float)
+    r = r - np.nanmean(a=r)
+    # pairs of consecutive steps
+    r_0, r_1 = r[:-1], r[1:]
+    mask = ~np.isnan(r_0) & ~np.isnan(r_1)
+    dc_denominators = {
+        "regression": np.sum(a=r_0[mask] ** 2),
+        "acf": np.nansum(a=r**2),
+    }
+    denominator = dc_denominators[method]
+    if np.sum(a=mask) == 0 or denominator == 0:
+        return 0.0
+    return float(np.sum(a=r_0[mask] * r_1[mask]) / denominator)
+
+
+def sen_slope(x, clevel=0.95):
+    r"""
+    Get the Theil-Sen slope, the median of the slopes between all pairs of values.
+
+    .. math::
+
+        \hat{a} = \mathrm{median}_{i < j} \frac{x_j - x_i}{j - i},
+        \qquad \hat{b} = \mathrm{median}(x) - \hat{a} \, \mathrm{median}(t)
+
+    Steps with NaN are skipped, so the slope is per step of the grid.
+
+    :param x: series, with NaN for gaps
+    :type x: :class:`numpy.ndarray`
+    :param clevel: confidence level of the slope bounds
+    :type clevel: float
+    :return: slope and its bounds. Keys: start, slope, slope_low, slope_high
+    :rtype: dict
+
+    .. dropdown:: References
+        :icon: book
+
+        Theil, H. (1950). A rank-invariant method of linear and polynomial regression
+        analysis. *Proceedings of the Royal Netherlands Academy of Sciences* 53: 386-392.
+
+        Sen, P. K. (1968). Estimates of the regression coefficient based on Kendall's tau.
+        *Journal of the American Statistical Association* 63(324): 1379-1389.
+        https://doi.org/10.1080/01621459.1968.10480934
+    """
+    from scipy.stats import theilslopes
+
+    t, v = _get_valid(x=x)
+    result = theilslopes(y=v, x=t, alpha=clevel, method="separate")
+    return {
+        "start": float(result.intercept),
+        "slope": float(result.slope),
+        "slope_low": float(result.low_slope),
+        "slope_high": float(result.high_slope),
+    }
+
+
+def mann_kendall(x, phi=None):
+    r"""
+    Test a series for a monotonic trend with Mann-Kendall.
+
+    The statistic counts pairs that go up minus pairs that go down. Its variance
+    is corrected for ties and, when ``phi`` is given, inflated for AR(1) memory
+    (see :func:`get_trend`). The p-value is two-sided, from the normal approximation.
+
+    .. math::
+
+        S = \sum_{i < j} \mathrm{sgn}(x_j - x_i),
+        \qquad z = \frac{S - \mathrm{sgn}(S)}{\sqrt{\mathrm{Var}(S)}}
+
+    .. math::
+
+        \mathrm{Var}(S) = \frac{n^*}{n} \cdot \frac{n(n-1)(2n+5)
+        - \sum_g u_g (u_g - 1)(2 u_g + 5)}{18}
+
+    where :math:`u_g` is the size of each group of tied values and :math:`n / n^*`
+    is the memory factor.
+
+    .. warning::
+
+        The normal approximation is rough below about 10 values. Steps with NaN
+        are skipped, and the memory factor counts only the valid values.
+
+    :param x: series, with NaN for gaps
+    :type x: :class:`numpy.ndarray`
+    :param phi: AR(1) memory for the correction. None skips it.
+    :type phi: float or None
+    :return: test results. Keys: n, s, var_s, factor, z, p, tau
+    :rtype: dict
+
+    .. dropdown:: References
+        :icon: book
+
+        Mann, H. B. (1945). Nonparametric tests against trend. *Econometrica* 13(3):
+        245-259. https://doi.org/10.2307/1907187
+
+        Kendall, M. G. (1975). *Rank Correlation Methods*. 4th ed. Charles Griffin, London.
+
+        Hamed, K. H., & Rao, A. R. (1998). A modified Mann-Kendall trend test for
+        autocorrelated data. *Journal of Hydrology* 204(1-4): 182-196.
+        https://doi.org/10.1016/S0022-1694(97)00125-X
+    """
+    from scipy.stats import norm
+
+    _, v = _get_valid(x=x)
+    n = len(v)
+
+    # signs of all pairs i < j
+    grd_signs = np.sign(v[None, :] - v[:, None])
+    s = float(np.sum(a=np.triu(grd_signs, k=1)))
+
+    # variance with ties and memory
+    _, u = np.unique(v, return_counts=True)
+    var_s = (n * (n - 1) * (2 * n + 5) - np.sum(a=u * (u - 1) * (2 * u + 5))) / 18
+    factor = 1.0 if phi is None else _get_mk_factor(n=n, phi=phi)
+    var_s = var_s * factor
+
+    # continuity correction
+    z = 0.0 if var_s == 0 else (s - np.sign(s)) / np.sqrt(var_s)
+    return {
+        "n": n,
+        "s": s,
+        "var_s": float(var_s),
+        "factor": factor,
+        "z": float(z),
+        "p": float(2 * norm.sf(np.abs(z))),
+        "tau": s / (n * (n - 1) / 2),
+    }
+
+
+def get_trend(x, clevel=0.95, correct=True):
+    r"""
+    Get the trend of a series: Theil-Sen slope, Mann-Kendall test and OLS slope.
+
+    The memory is the lag-1 autocorrelation (``acf`` in :func:`get_phi`) after
+    removing the Theil-Sen line, so the trend does not pass as memory. The Mann-Kendall variance is then inflated by the Hamed-Rao
+    factor, with the autocorrelation at lag :math:`k` taken as :math:`\varphi^k`.
+    This variant needs only :math:`\varphi`, which is more stable on short series
+    than one estimate per lag.
+
+    The OLS slope is kept for comparison. Slopes are per step of the grid.
+
+    .. note::
+
+        The tests assume a series without a cycle, such as yearly totals.
+
+    :param x: series, with NaN for gaps
+    :type x: :class:`numpy.ndarray`
+    :param clevel: confidence level of the test and of the slope bounds
+    :type clevel: float
+    :param correct: set True to correct the test for AR(1) memory
+    :type correct: bool
+    :return: trend results. Keys: n, start, slope, slope_low, slope_high,
+        start_ols, slope_ols, phi, s, var_s, factor, z, p, tau, significant
+    :rtype: dict
+
+    .. dropdown:: References
+        :icon: book
+
+        Hamed, K. H., & Rao, A. R. (1998). A modified Mann-Kendall trend test for
+        autocorrelated data. *Journal of Hydrology* 204(1-4): 182-196.
+        https://doi.org/10.1016/S0022-1694(97)00125-X
+
+        See :func:`sen_slope` and :func:`mann_kendall` for the other references.
+    """
+    x = np.asarray(x, dtype=float)
+    dc_sen = sen_slope(x=x, clevel=clevel)
+
+    # memory of what is left after the trend
+    t = np.arange(start=0, stop=len(x))
+    trend = trend_line(n=len(x), start=dc_sen["start"], slope=dc_sen["slope"])
+    phi = get_phi(x=x - trend, method="acf")
+    dc_mk = mann_kendall(x=x, phi=phi if correct else None)
+
+    # OLS for comparison
+    mask = ~np.isnan(x)
+    design = np.column_stack([np.ones(shape=np.sum(a=mask)), t[mask]])
+    start_ols, slope_ols = _ols(design=design, x=x[mask])
+
+    return {
+        "n": dc_mk["n"],
+        **dc_sen,
+        "start_ols": float(start_ols),
+        "slope_ols": float(slope_ols),
+        "phi": phi,
+        **{k: v for k, v in dc_mk.items() if k != "n"},
+        "significant": dc_mk["p"] < 1 - clevel,
+    }
 
 
 # FUNCTIONS -- Presenting

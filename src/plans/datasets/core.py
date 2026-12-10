@@ -2684,6 +2684,187 @@ class TimeSeries(Univar):
         params["freq"] = freq
         return params
 
+    # Trend and anomaly methods
+    # -------------------------------------------------------------------
+    def _get_window(self, start=None, end=None):
+        """
+        Get the valid records between two dates (both included), sorted by date.
+        """
+        df = self.data.dropna(subset=[self.varfield]).sort_values(by=self.dtfield)
+        if start is not None:
+            df = df[df[self.dtfield] >= pd.Timestamp(start)]
+        if end is not None:
+            df = df[df[self.dtfield] <= pd.Timestamp(end)]
+        return df
+
+    def _get_year_step(self):
+        """
+        Get the step of a yearly (or coarser) series and its whole number of years.
+        """
+        if self.dtres != "year":
+            raise ValueError(
+                "Steps must be yearly (or coarser). "
+                "Aggregate first, e.g. with scale_up(freq='YS')"
+            )
+        deltas = self.data[self.dtfield].sort_values().diff().dropna()
+        # a single record counts as one year
+        if len(deltas) == 0:
+            return pd.Timedelta(days=YEAR_DAYS), 1
+        step = deltas.mode().iloc[0]
+        n_years = max(1, int(round((step.total_seconds() / 86400) / YEAR_DAYS)))
+        return step, n_years
+
+    def _get_year_grid(self, df):
+        """
+        Place yearly (or coarser) records on a regular grid, with NaN for gaps.
+
+        :param df: valid records, sorted by date
+        :type df: :class:`pandas.DataFrame`
+        :return: values on the grid and years per step
+        :rtype: tuple
+        """
+        step, n_years = self._get_year_step()
+        dates = df[self.dtfield]
+        # leap days drift much less than half a step over centuries
+        positions = np.round((dates - dates.iloc[0]) / step).astype(int).values
+        if len(np.unique(positions)) != len(positions):
+            raise ValueError("Timestamps are not regular. Two records share a step")
+        x = np.full(shape=positions[-1] + 1, fill_value=np.nan)
+        x[positions] = df[self.varfield].values
+        return x, n_years
+
+    def get_coverage(self, start, end, edge_years=None):
+        """
+        Count the valid records of a yearly (or coarser) series in a window.
+
+        :param start: first date of the window
+        :type start: str or :class:`pandas.Timestamp`
+        :param end: last date of the window, included
+        :type end: str or :class:`pandas.Timestamp`
+        :param edge_years: [optional] years at each end of the window for the
+            ``n_head`` and ``n_tail`` counts. None skips them.
+        :type edge_years: int
+        :return: coverage. Keys: n, n_expected, fraction, n_head, n_tail
+        :rtype: dict
+        """
+        if self.data is None:
+            raise ValueError("There is no data")
+        start, end = pd.Timestamp(start), pd.Timestamp(end)
+        _, n_years = self._get_year_step()
+        df = self._get_window(start=start, end=end)
+        span_years = ((end - start).total_seconds() / 86400 + 1) / YEAR_DAYS
+        n_expected = max(1, int(round(span_years / n_years)))
+        dc_coverage = {
+            "n": len(df),
+            "n_expected": n_expected,
+            "fraction": len(df) / n_expected,
+            "n_head": None,
+            "n_tail": None,
+        }
+        if edge_years is not None:
+            dates = df[self.dtfield]
+            dc_coverage["n_head"] = int(
+                np.sum(a=dates < start + pd.DateOffset(years=edge_years))
+            )
+            dc_coverage["n_tail"] = int(
+                np.sum(a=dates > end - pd.DateOffset(years=edge_years))
+            )
+        return dc_coverage
+
+    def get_trend(self, start=None, end=None, clevel=0.95, correct=True):
+        """
+        Get the trend of the series: Theil-Sen slope with a Mann-Kendall test,
+        corrected for AR(1) memory. See :func:`plans.stochastic.arma.get_trend`.
+
+        Steps must be yearly or coarser, with gaps allowed. Aggregate sub-yearly
+        series first, e.g. with :meth:`scale_up`. Hydrological years come from
+        anchored frequencies such as ``YS-OCT``.
+
+        :param start: [optional] first date of the window. Default is the first record.
+        :type start: str or :class:`pandas.Timestamp`
+        :param end: [optional] last date of the window. Default is the last record.
+        :type end: str or :class:`pandas.Timestamp`
+        :param clevel: confidence level of the test and of the slope bounds
+        :type clevel: float
+        :param correct: set True to correct the test for AR(1) memory
+        :type correct: bool
+        :return: results of :func:`plans.stochastic.arma.get_trend`, with slopes per
+            year, plus the ``first`` and ``last`` dates of the valid records.
+            ``start`` is the trend value at ``first``.
+        :rtype: dict
+        """
+        if self.data is None:
+            raise ValueError("There is no data")
+        df = self._get_window(start=start, end=end)
+        if len(df) < 3:
+            raise ValueError("The window must have at least 3 valid records")
+        x, n_years = self._get_year_grid(df=df)
+
+        dc_trend = _arma.get_trend(x=x, clevel=clevel, correct=correct)
+        # per step to per year
+        for k in ["slope", "slope_low", "slope_high", "slope_ols"]:
+            dc_trend[k] = dc_trend[k] / n_years
+        dc_trend["first"] = df[self.dtfield].iloc[0]
+        dc_trend["last"] = df[self.dtfield].iloc[-1]
+        return dc_trend
+
+    def get_normal(self, start=None, end=None):
+        """
+        Get the climatological normal over a reference normal period.
+
+        :param start: [optional] first date of the reference normal period.
+            Default is the first record.
+        :type start: str or :class:`pandas.Timestamp`
+        :param end: [optional] last date of the reference normal period.
+            Default is the last record.
+        :type end: str or :class:`pandas.Timestamp`
+        :return: statistics of the period. Keys: mean, sd (sample), n, start, end
+        :rtype: dict
+        """
+        if self.data is None:
+            raise ValueError("There is no data")
+        df = self._get_window(start=start, end=end)
+        if len(df) < 2:
+            raise ValueError(
+                "The reference normal period needs at least 2 valid records"
+            )
+        v = df[self.varfield].values
+        return {
+            "mean": float(np.mean(a=v)),
+            "sd": float(np.std(a=v, ddof=1)),
+            "n": len(v),
+            "start": df[self.dtfield].iloc[0],
+            "end": df[self.dtfield].iloc[-1],
+        }
+
+    def get_anomaly(self, start=None, end=None):
+        """
+        Get the anomalies of the series relative to the normal of a reference
+        normal period. See :meth:`get_normal`.
+
+        The normal is a single value, so sub-yearly series keep their cycle in the
+        anomalies. Aggregate them first if that is not wanted.
+
+        :param start: [optional] first date of the reference normal period.
+            Default is the first record.
+        :type start: str or :class:`pandas.Timestamp`
+        :param end: [optional] last date of the reference normal period.
+            Default is the last record.
+        :type end: str or :class:`pandas.Timestamp`
+        :return: all records, with the columns ``anomaly`` (value minus mean),
+            ``anomaly_rel`` (anomaly over mean, NaN when the mean is not positive)
+            and ``zscore`` (anomaly over the standard deviation)
+        :rtype: :class:`pandas.DataFrame`
+        """
+        dc_normal = self.get_normal(start=start, end=end)
+        mean, sd = dc_normal["mean"], dc_normal["sd"]
+        df = self.data[[self.dtfield, self.varfield]].sort_values(by=self.dtfield)
+        df = df.reset_index(drop=True)
+        df["anomaly"] = df[self.varfield] - mean
+        df["anomaly_rel"] = df["anomaly"] / mean if mean > 0 else np.nan
+        df["zscore"] = df["anomaly"] / sd if sd > 0 else np.nan
+        return df
+
 
 # Chronological classes - collections
 # -----------------------------------------------------------------------
@@ -4366,6 +4547,112 @@ class TimeSeriesCluster(TimeSeriesCollection):
         # Update the collection catalog with details
         self.update(details=True)
         return None
+
+    # Trend methods
+    # -------------------------------------------------------------------
+    def get_coverage(
+        self, start, end, min_fraction=0.8, edge_years=None, edge_min=None
+    ):
+        """
+        Get the coverage of every series in a window and whether it passes.
+
+        A series passes with at least ``min_fraction`` of the expected records and,
+        if ``edge_years`` is given, at least ``edge_min`` records in the first and
+        in the last ``edge_years`` of the window. The edge rule keeps short records
+        at one end of the window from passing as trends of the whole window.
+        See :meth:`TimeSeries.get_coverage`.
+
+        :param start: first date of the window
+        :type start: str or :class:`pandas.Timestamp`
+        :param end: last date of the window, included
+        :type end: str or :class:`pandas.Timestamp`
+        :param min_fraction: minimum fraction of the expected records
+        :type min_fraction: float
+        :param edge_years: [optional] years at each end of the window
+        :type edge_years: int
+        :param edge_min: [optional] minimum records in each end. Requires ``edge_years``.
+        :type edge_min: int
+        :return: coverage by series name, with the column ``passed``
+        :rtype: :class:`pandas.DataFrame`
+        """
+        if (edge_years is None) != (edge_min is None):
+            raise ValueError("edge_years and edge_min must be given together")
+        ls_rows = []
+        for name in self.catalog[self.field_name].values:
+            dc = self.collection[name].get_coverage(
+                start=start, end=end, edge_years=edge_years
+            )
+            ls_rows.append({self.field_name: name, **dc})
+        df = pd.DataFrame(ls_rows).set_index(self.field_name)
+        df["passed"] = df["fraction"] >= min_fraction
+        if edge_years is not None:
+            df["passed"] = (
+                df["passed"] & (df["n_head"] >= edge_min) & (df["n_tail"] >= edge_min)
+            )
+        return df
+
+    def get_trends(self, start=None, end=None, clevel=0.95, correct=True, names=None):
+        """
+        Get the trend of every series, with site coordinates.
+        See :meth:`TimeSeries.get_trend`.
+
+        :param start: [optional] first date of the window
+        :type start: str or :class:`pandas.Timestamp`
+        :param end: [optional] last date of the window
+        :type end: str or :class:`pandas.Timestamp`
+        :param clevel: confidence level of the test and of the slope bounds
+        :type clevel: float
+        :param correct: set True to correct the test for AR(1) memory
+        :type correct: bool
+        :param names: [optional] names of the series to use, e.g. those that passed
+            :meth:`get_coverage`. Default is all series.
+        :type names: list
+        :return: one row per series, with ``x``, ``y`` and the trend results
+        :rtype: :class:`pandas.DataFrame`
+        """
+        if names is None:
+            names = self.catalog[self.field_name].values
+        ls_rows = []
+        for name in names:
+            ts = self.collection[name]
+            dc = ts.get_trend(start=start, end=end, clevel=clevel, correct=correct)
+            ls_rows.append({self.field_name: name, "x": ts.x, "y": ts.y, **dc})
+        return pd.DataFrame(ls_rows)
+
+    def get_trend_map(self, trends, field="slope", scale=10, crs=None):
+        """
+        Get a map of trends, centered on zero with a diverging color map.
+
+        :param trends: trends from :meth:`get_trends`
+        :type trends: :class:`pandas.DataFrame`
+        :param field: column of the trends to map
+        :type field: str
+        :param scale: factor of the values, e.g. 10 for slopes per decade
+        :type scale: float
+        :param crs: coordinate reference system of ``x`` and ``y``
+        :type crs: str
+        :return: map of the trends, in the order of ``trends`` (rows with NaN dropped)
+        :rtype: :class:`plans.datasets.analyst.GeoUnivar`
+        """
+        import geopandas as gpd
+
+        gdf = gpd.GeoDataFrame(
+            data={field: trends[field].values * scale},
+            geometry=gpd.points_from_xy(x=trends["x"], y=trends["y"]),
+            crs=crs,
+        )
+        gv = GeoUnivar(name=f"{self.name}_trend", alias=f"{self.varalias}T")
+        gv.varname = f"{self.varname} trend"
+        gv.varalias = f"{self.varalias}T"
+        gv.set_data(input_df=gdf, input_varfield=field)
+
+        # symmetric range, so zero is the center of the colors
+        v_max = np.max(np.abs(gv.data[gv.varfield].values))
+        gv.view_specs["range"] = (-v_max, v_max)
+        gv.view_specs["cmap"] = "RdBu"
+        # classes would be spread over the data, not the range
+        gv.view_specs["scheme_cmap"] = "continuous"
+        return gv
 
     # View internal methods
     # -------------------------------------------------------------------

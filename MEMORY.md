@@ -1,5 +1,34 @@
 # Memory Log
 
+## 2026-11-17 — `TimeSeriesCluster.get_trend_map` uses a continuous color scheme
+Seen in the GSIM maps: `Univar.get_cmap_norm` with `scheme_cmap="equal"` builds class edges over the data range, then drops those outside `specs["range"]`; with outliers only one edge survived (two flat colors). `get_trend_map` now sets `scheme_cmap="continuous"`. The classing behavior is not changed (open library issue).
+
+## 2026-11-17 — Fix: `arma.get_trend` used an unbounded phi
+GSIM run showed phi up to 1.57 (7 gauges >= 0.9), factor up to 1.5e7: the regression estimator (denominator over paired lags only) exceeds 1 with gaps or jumps.
+- `get_phi(x, method="regression")` keeps `fit_params` unchanged; new `method="acf"` (denominator over all values, bounded in [-1, 1]) is what `get_trend` now uses, as in Hamed-Rao.
+- New test `test_phi_bounded`. False-positive rates unchanged (0.041 / 0.067 / 0.095 at phi 0 / 0.3 / 0.6). 125 tests pass.
+
+## 2026-11-17 — Trend and anomaly methods in `TimeSeries` and `TimeSeriesCluster` (steps 2-3 of spatial_trends)
+- `stochastic.arma`: References dropdowns (Theil 1950, Sen 1968, Mann 1945, Kendall 1975, Hamed & Rao 1998), as Ipo asked.
+- `TimeSeries`: `get_trend` (slopes per year; raises unless `dtres == "year"`, i.e. aggregate first, `YS-OCT` for hydrological years), `get_coverage`, `get_normal` ("reference normal period"), `get_anomaly` (columns `anomaly`, `anomaly_rel`, `zscore`); internals `_get_window`, `_get_year_step`, `_get_year_grid`.
+- `TimeSeriesCluster`: `get_coverage` (fraction plus edge rule), `get_trends(names=...)`, `get_trend_map(trends, field, scale, crs)` -> `GeoUnivar` with symmetric range and `RdBu`.
+- Tests: `TestTrend` in `test_datasets_TimeSeries` (8), `TestTrends` in `test_datasets_TimeSeriesCluster` (2). 124 tests pass across the three touched modules.
+
+## 2026-11-17 — `stochastic.arma` trend tests added (step 1 of the spatial_trends plan), awaiting Ipo's soft test
+New section `FUNCTIONS -- Trend tests`: `get_phi`, `sen_slope`, `mann_kendall`, `get_trend` (public) and `_get_valid`, `_get_mk_factor`.
+- Plain arrays on a regular grid, NaN for gaps, slopes per step (same convention as the rest of `arma`). No `t` argument.
+- Memory correction is Hamed-Rao with lag-k autocorrelation = phi^k (AR(1) variant, chosen for stability on n ~ 40-60); phi <= 0 gives no correction. phi is estimated after removing the Sen line.
+- `fit_params` now calls `get_phi` for its memory; same result without gaps (existing tests pass).
+- Confidence argument named `clevel`, as in `normality`. Seasonal Kendall deferred; `TimeSeries.get_trend` will raise for sub-yearly steps until then.
+- `tests/unit/test_stochastic.py`: new `TestTrend` (10 tests). 47 tests pass in `.venv`. Trendless n=40, 1000 runs: false-positive rate 0.04 (phi 0), 0.29 -> 0.09 corrected (phi 0.6), 0.13 -> 0.07 (phi 0.3).
+
+## 2026-11-09 — Probe: dense `records` with a rowid vs `WITHOUT ROWID` (no source change)
+Ipo finds the dense layout weak in QGIS (DB Manager cannot read `records`). Scratchpad probe, SQLite 3.49.1 and GDAL 3.10.3, with 20 sites, hourly data for 1 year and 6 specs (about 1.05M values):
+- File sizes: wide `WITHOUT ROWID` 4.79 MB, wide with `id INTEGER PRIMARY KEY` plus a unique index on `(site_id, datetime)` 8.09 MB, long layout 74.0 MB.
+- Registered in `gpkg_contents`, the rowid table reads in GDAL. The `WITHOUT ROWID` table is listed but fails to read, because GDAL selects `m._rowid_`.
+- Open idea: pack `(site_id, datetime)` into the `id` itself, which would keep GDAL reads without the extra index.
+- Decision: Ipo keeps `WITHOUT ROWID` as it is for now; the packed-id idea is shelved, not tested.
+
 ## 2026-11-09 — `HydrologyDB` wrapped: unit tests and tutorial added
 Ipo asked to go ahead without a soft test.
 - `test_databases`: new `TestHydrologyDB` (14 tests, one shared database plus small ones where needed). 131 tests pass on the system Python and `.venv`.

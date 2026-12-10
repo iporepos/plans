@@ -16,6 +16,9 @@ The test suite verifies that:
 * ``standardize`` builds a regular grid at day resolution, padding sub-daily
   series to whole days without spilling into the next day.
 * ``interpolate_gaps`` fills small gaps without losing the edge values.
+* ``get_trend`` works on yearly or coarser steps with gaps, in units per year,
+  and raises on sub-yearly steps.
+* ``get_coverage``, ``get_normal`` and ``get_anomaly`` return known values.
 
 """
 # IMPORTS
@@ -574,6 +577,85 @@ class TestTimeSeries(unittest.TestCase):
         self.assertFalse(np.isnan(vct).any())
         self.assertEqual(vct[0], 1.0)
         self.assertEqual(vct[-1], 1.0)
+
+
+class TestTrend(unittest.TestCase):
+
+    def make_yearly(self, dates, values):
+        ts = TimeSeries(name="TestTS", alias="TS")
+        df = pd.DataFrame({"datetime": dates, "v": values})
+        ts.set_data(input_df=df, input_dtfield="datetime", input_varfield="v")
+        return ts
+
+    def setUp(self):
+        # exact line of 2 per year, stamped on the last day of each year
+        self.dates = pd.date_range(start="1951-12-31", periods=60, freq="YE")
+        self.values = 100 + 2.0 * np.arange(start=0, stop=60)
+        self.ts = self.make_yearly(dates=self.dates, values=self.values)
+
+    def test_trend_with_gaps(self):
+        self.ts.data = self.ts.data.drop(index=[0, 7, 8, 30]).reset_index(drop=True)
+        self.ts.update()
+        dc_trend = self.ts.get_trend()
+        self.assertEqual(dc_trend["n"], 56)
+        self.assertAlmostEqual(dc_trend["slope"], 2.0)
+        self.assertAlmostEqual(dc_trend["slope_ols"], 2.0)
+        self.assertAlmostEqual(dc_trend["start"], 102.0)
+        self.assertEqual(dc_trend["first"], self.dates[1])
+
+    def test_trend_window(self):
+        dc_trend = self.ts.get_trend(start="1981-01-01", end="2000-12-31")
+        self.assertEqual(dc_trend["n"], 20)
+        self.assertAlmostEqual(dc_trend["start"], 160.0)
+
+    def test_trend_per_year(self):
+        # two-year steps keep slopes per year
+        ts = self.make_yearly(dates=self.dates[::2], values=self.values[::2])
+        self.assertAlmostEqual(ts.get_trend()["slope"], 2.0)
+
+    def test_trend_hydrological_year(self):
+        dates = pd.date_range(start="2000-10-01", end="2005-09-30", freq="D")
+        values = np.where(dates.month >= 10, dates.year + 1, dates.year)
+        ts = self.make_yearly(dates=dates, values=values.astype(float))
+        ts.scale_up(freq="YS-OCT", bad_max=10, inplace=True)
+        dc_trend = ts.get_trend()
+        self.assertEqual(dc_trend["n"], 5)
+        self.assertAlmostEqual(dc_trend["slope"], 1.0)
+
+    def test_trend_rejects_sub_yearly(self):
+        dates = pd.date_range(start="2000-01-01", periods=100, freq="D")
+        ts = self.make_yearly(dates=dates, values=np.ones(shape=100))
+        with self.assertRaises(ValueError):
+            ts.get_trend()
+
+    def test_coverage(self):
+        self.ts.data = self.ts.data.drop(index=[0, 1, 2, 50]).reset_index(drop=True)
+        self.ts.update()
+        dc_cov = self.ts.get_coverage(
+            start="1951-01-01", end="2010-12-31", edge_years=10
+        )
+        self.assertEqual(dc_cov["n"], 56)
+        self.assertEqual(dc_cov["n_expected"], 60)
+        self.assertEqual(dc_cov["n_head"], 7)
+        self.assertEqual(dc_cov["n_tail"], 9)
+
+    def test_normal_and_anomaly(self):
+        ts = self.make_yearly(
+            dates=self.dates[:4], values=np.array([1.0, 3.0, 5.0, 7.0])
+        )
+        dc_normal = ts.get_normal(start="1951-01-01", end="1952-12-31")
+        self.assertEqual(dc_normal["mean"], 2.0)
+        self.assertEqual(dc_normal["n"], 2)
+        df = ts.get_anomaly(start="1951-01-01", end="1952-12-31")
+        np.testing.assert_allclose(df["anomaly"], [-1.0, 1.0, 3.0, 5.0])
+        np.testing.assert_allclose(df["anomaly_rel"], [-0.5, 0.5, 1.5, 2.5])
+        np.testing.assert_allclose(
+            df["zscore"], np.array([-1.0, 1.0, 3.0, 5.0]) / np.sqrt(2)
+        )
+
+    def test_anomaly_rel_needs_positive_mean(self):
+        ts = self.make_yearly(dates=self.dates[:3], values=np.array([-1.0, 0.0, 1.0]))
+        self.assertTrue(ts.get_anomaly()["anomaly_rel"].isna().all())
 
 
 # ... {develop}

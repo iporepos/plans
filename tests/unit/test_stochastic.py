@@ -20,6 +20,8 @@ The test suite verifies that:
 * Known bugs in binning and ``Bayes`` stay fixed.
 * ``sample_gamma`` keeps its seeded results and validates its inputs.
 * The ``arma`` model rebuilds series exactly and recovers known parameters.
+* The ``arma`` trend tests recover known slopes, handle gaps, outliers and ties,
+  and keep false trends rare under AR(1) memory.
 
 """
 # IMPORTS
@@ -672,6 +674,96 @@ class TestArma(unittest.TestCase):
 
     def test_package_top(self):
         self.assertIs(plans.stochastic.fit_params, arma.fit_params)
+
+
+class TestTrend(unittest.TestCase):
+
+    def setUp(self):
+        # yearly-like series: no cycle
+        self.params = arma.make_params(period=12, start=100.0, slope=0.5, sigma=2.0)
+
+    def _false_rate(self, phi, correct, n_runs=200):
+        """Get the share of trendless series flagged as significant."""
+        params = dict(self.params, slope=0.0, phi=phi)
+        ls_flags = [
+            arma.get_trend(x=arma.build(params=params, n=40, seed=i), correct=correct)[
+                "significant"
+            ]
+            for i in range(n_runs)
+        ]
+        return np.mean(a=ls_flags)
+
+    def test_mann_kendall_small(self):
+        dc_mk = arma.mann_kendall(x=np.array([1.0, 2.0, 3.0]))
+        self.assertEqual(dc_mk["s"], 3.0)
+        self.assertEqual(dc_mk["tau"], 1.0)
+        dc_mk = arma.mann_kendall(x=np.array([3.0, 1.0, 2.0]))
+        self.assertEqual(dc_mk["s"], -1.0)
+
+    def test_ties(self):
+        dc_mk = arma.mann_kendall(x=np.full(shape=20, fill_value=5.0))
+        self.assertEqual(dc_mk["var_s"], 0.0)
+        self.assertEqual(dc_mk["z"], 0.0)
+        self.assertEqual(dc_mk["p"], 1.0)
+
+    def test_recovery(self):
+        x = arma.build(params=self.params, n=60, seed=1)
+        dc_trend = arma.get_trend(x=x)
+        self.assertAlmostEqual(dc_trend["slope"], 0.5, delta=0.05)
+        self.assertLess(dc_trend["slope_low"], dc_trend["slope"])
+        self.assertGreater(dc_trend["slope_high"], dc_trend["slope"])
+        self.assertTrue(dc_trend["significant"])
+
+    def test_gaps(self):
+        # an exact line keeps its slope and start per step of the grid
+        x = arma.build(params=dict(self.params, sigma=0.0), n=30, seed=1)
+        x[[0, 4, 5, 17, 29]] = np.nan
+        dc_trend = arma.get_trend(x=x)
+        self.assertEqual(dc_trend["n"], 25)
+        self.assertAlmostEqual(dc_trend["slope"], 0.5)
+        self.assertAlmostEqual(dc_trend["start"], 100.0)
+        self.assertAlmostEqual(dc_trend["slope_ols"], 0.5)
+
+    def test_outliers(self):
+        x = arma.build(params=self.params, n=60, seed=1)
+        clean = arma.get_trend(x=x)
+        x[-3:] = x[-3:] + 100
+        dirty = arma.get_trend(x=x)
+        sen_shift = abs(dirty["slope"] - clean["slope"])
+        ols_shift = abs(dirty["slope_ols"] - clean["slope_ols"])
+        self.assertLess(sen_shift, ols_shift / 5)
+
+    def test_phi_gaps(self):
+        params = dict(self.params, slope=0.0, phi=0.6)
+        x = arma.build(params=params, n=5000, seed=1)
+        x[::7] = np.nan
+        self.assertAlmostEqual(arma.get_phi(x=x), 0.6, delta=0.05)
+        self.assertEqual(arma.get_phi(x=np.array([1.0, np.nan, 2.0])), 0.0)
+
+    def test_phi_bounded(self):
+        # a jump next to a gap leaves one pair that drives the regression above 1
+        x = np.array([0.0, 0.5, 5.0, np.nan, -2.0, np.nan, -2.0, np.nan, -2.0])
+        self.assertGreater(arma.get_phi(x=x), 1.0)
+        self.assertLessEqual(abs(arma.get_phi(x=x, method="acf")), 1.0)
+
+    def test_factor(self):
+        self.assertEqual(arma._get_mk_factor(n=50, phi=-0.3), 1.0)
+        # long series tend to (1 + phi) / (1 - phi)
+        self.assertAlmostEqual(arma._get_mk_factor(n=100000, phi=0.5), 3.0, delta=0.01)
+
+    def test_false_trends(self):
+        self.assertLess(self._false_rate(phi=0.0, correct=True), 0.1)
+        raw = self._false_rate(phi=0.6, correct=False)
+        corrected = self._false_rate(phi=0.6, correct=True)
+        self.assertLess(corrected, raw)
+        self.assertLess(corrected, 0.15)
+
+    def test_errors(self):
+        with self.assertRaises(ValueError):
+            arma.get_trend(x=np.array([1.0, np.nan, 2.0]))
+
+    def test_package_top(self):
+        self.assertIs(plans.stochastic.get_trend, arma.get_trend)
 
 
 # SCRIPT
