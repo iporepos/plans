@@ -730,14 +730,14 @@ class Soils(QualiRaster):
 
 class AOI(QualiHard):
     """
-    AOI map dataset
+    AOI map dataset. A binary pseudo-boolean map: 1 inside, 0 outside.
     """
 
     def __init__(self, name="AOIMap"):
         super().__init__(name)
         self.varname = "Area Of Interest"
         self.varalias = "AOI"
-        self.description = "Boolean map an Area of Interest"
+        self.description = "Binary map of an Area of Interest (1 inside, 0 outside)"
         self.units = "classes ID"
         self.area = None
         self.set_table(dataframe=self.get_table())
@@ -768,16 +768,17 @@ class AOI(QualiHard):
         """
         df_aux = pd.DataFrame(
             {
-                self.field_id: [1, 2],
-                self.field_alias: ["AOI", "EZ"],
-                self.field_name: ["Area of Interest", "Exclusion Zone"],
+                self.field_id: [1, 0],
+                self.field_alias: ["AOI", "Out"],
+                self.field_name: ["Area of Interest", "Outside"],
                 self.field_color: ["magenta", "silver"],
             }
         )
         return df_aux
 
     def set_area(self):
-        self.area = self.cellsize * np.nansum(self.data)
+        # binary map: only 1 is inside
+        self.area = np.sum(self.data == 1) * self.get_cell_area()
         return None
 
     def get_metadata(self):
@@ -832,15 +833,14 @@ class AOI(QualiHard):
         map_aoi_aux.units = self.units
         map_aoi_aux.set_table(dataframe=self.table)
         map_aoi_aux.view_specs = self.view_specs
-        map_aoi_aux.set_raster_metadata(metadata=self.raster_metadata)
+        # 0 is a class here, so it cannot also be the nodata value
+        metadata = {**self.raster_metadata, "NODATA_value": 255}
+        map_aoi_aux.set_raster_metadata(metadata=metadata)
         map_aoi_aux.prj = self.prj
         map_aoi_aux.update()
 
         # process grid
-        self.insert_nodata()
-        grd_new = 2 * np.ones(shape=self.data.shape, dtype="byte")
-        grd_new = grd_new - (1 * (self.data == 1))
-        self.mask_nodata()
+        grd_new = (np.ma.filled(self.data, 0) == 1).astype("uint8")
         map_aoi_aux.set_data(grid=grd_new)
         # this will call the view
 

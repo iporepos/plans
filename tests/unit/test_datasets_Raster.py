@@ -192,6 +192,16 @@ class TestRasterFamily(unittest.TestCase):
         rst.data[1, 1] = 1000.0
         self.assertEqual(rst.get_stats()["max"], 1000)
 
+    def test_aoi_mask_is_binary(self):
+        # only 1 is inside: 2 and 0 are both outside
+        rst = get_sci()
+        grid_aoi = np.zeros(shape=(8, 10))
+        grid_aoi[1, :] = 1
+        grid_aoi[2, :] = 2
+        rst.apply_aoi_mask(grid_aoi=grid_aoi)
+        self.assertEqual(rst.get_stats()["min"], 10)
+        self.assertEqual(rst.get_stats()["max"], 19)
+
     def test_view_follows_edit_in_place(self):
         rst = get_sci()
         vct_old = rst.stats_df

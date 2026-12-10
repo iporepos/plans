@@ -5710,6 +5710,22 @@ class Raster(GeoUnivar):
         self.update()
         return None
 
+    def get_cell_area(self):
+        """
+        Get the area of one cell, in square meters for metric or geographic CRS.
+
+        Geographic grids use an approximation of 111111 m per degree, which
+        ignores the shrinking of longitude degrees away from the equator.
+
+        :return: cell area
+        :rtype: float
+        """
+        cell_size = self.cellsize
+        crs = self.raster_metadata.get("crs")
+        if crs is not None and getattr(crs, "is_geographic", False):
+            cell_size = cell_size * 111111
+        return cell_size**2
+
     def load_image(self, file_input, xxl=False):
         """
         Load data from an image '.tif' raster files.
@@ -6039,12 +6055,13 @@ class Raster(GeoUnivar):
         replacing values outside the AOI with the NODATA value.
 
         **Notes**
-        The function replaces values outside the AOI (where grid_aoi is 0) with the NODATA value.
+        The AOI is a binary pseudo-boolean map: 1 is inside, any other value
+        (including masked cells) is outside and replaced with the NODATA value.
         If NODATA value is not set, no replacement is performed.
         If inplace is True, the main grid is modified. If False, a backup of the grid is created before modification.
         This function is useful for focusing analysis or visualization on a specific area within the raster map.
 
-        :param grid_aoi: Map of AOI (masked array or pseudo-boolean). Expected to have the same grid shape as the raster.
+        :param grid_aoi: Binary AOI map (1 inside, 0 outside), as masked array or pseudo-boolean. Expected to have the same grid shape as the raster.
         :type grid_aoi: :class:`numpy.ndarray`
         :param inplace: If True, overwrite the main grid with the masked values.
             If False, create a backup and modify a copy of the grid. Default is False.
@@ -6058,8 +6075,8 @@ class Raster(GeoUnivar):
         else:
             # ensure fill on masked values
             grid_aoi = np.ma.filled(grid_aoi, fill_value=0)
-            # replace
-            grd_mask = np.where(grid_aoi == 0, self.nodatavalue, self.data)
+            # replace: only 1 is inside
+            grd_mask = np.where(grid_aoi != 1, self.nodatavalue, self.data)
 
             if inplace:
                 pass
@@ -6620,10 +6637,7 @@ class QualiRaster(Raster):
             return None
         else:
             # get unit area in meters
-            _cell_size = self.cellsize
-            if self.raster_metadata["crs"].linear_units == "degree":
-                _cell_size = self.cellsize * 111111  # convert degrees to meters
-            _n_unit_area = np.square(_cell_size)
+            _n_unit_area = self.get_cell_area()
             # get aux dataframe
             df_aux = self.table[
                 [self.field_id, self.field_name, self.field_alias, self.field_color]

@@ -141,6 +141,8 @@ Basin Subfolder
 The ``basins/`` folder defines the units of simulation within the project.
 Each basin is represented by a **boolean footprint raster** that marks which
 raster cells belong to that catchment within the global spatial extent of the project.
+The footprint is binary: cells inside take the value 1 and cells outside take 0. Any
+other value is treated as outside when the footprint masks another map.
 
 .. admonition:: Main basin standard subfolder
   :class: important
