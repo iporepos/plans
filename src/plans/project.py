@@ -153,7 +153,8 @@ def load_project(project_folder):
     .. warning::
 
        ``load_project()`` will overwrite the ``name`` attribute in ``project_info.csv``
-       file to match current folder name.
+       file to match current folder name. If the file is missing, it is created
+       and missing default subfolders are added; existing files are kept.
 
 
     **Examples**
@@ -194,12 +195,10 @@ def load_project(project_folder):
             # setup
             p.setup()
         else:
-            new_project(
-                specs={
-                    "name": name,
-                    "folder_base": folder_base,
-                }
-            )
+            # no boot file: write only the missing project file
+            p.folder_base = folder_base
+            p.update()
+            p.setup()
         return p
     else:
         raise ValueError(f"Project folder not found: {project_folder}'")
