@@ -1,5 +1,12 @@
 # Memory Log
 
+## 2026-12-10 — Standardized indices (SPI, SRI) on water balance series (handoff 2, T11–T16)
+- New module `plans/stochastic/indices.py` (decided in the handoff, against the usual "no new module" rule): record intervals (timestamp is the start), monthly totals split by time with `min_coverage`, per-month fits (`gamma`, `lognormal`, `pearson3`, zeros apart), index clipped to +/-5, discharge to depth.
+- `WaterBalanceSeries`: class attributes `index_name`/`index_distribution` (rain `spi`/gamma, streamflow `sri`/lognormal, others `std_index`/gamma); `get_standard_index(scale, distribution, min_coverage, refit)`, `get_standard_index_params()`, `save_index_params()`/`load_index_params()` (JSON, NaN as null), `view_standard_index()`, and `get_spi`/`view_spi`, `get_sri`/`view_sri` wrappers. Fits live in `index_params` (table) and `index_fits` (metadata by scale).
+- `DischargeSeries.to_streamflow()` needs `upstream_area` (km2).
+- Shared builder `TimeSeries._get_anomaly_style_series()` serves anomaly and index views.
+- Not in this round: stock series (soil moisture), SPEI, SPI rasters.
+
 ## 2026-12-10 — Threshold highlights and anomalies in `TimeSeries` (handoff 2, T1–T9)
 Built from `prompts/plans_handoff_2.md` on `main`, one commit per step; the run log with assumptions sits in that file (git-ignored).
 - Views: series, histogram and CDF always share the y limits. Mean lines default to dashed `"0.35"` everywhere; comparisons and collections no longer force them to the series color. Collections got `color_mean`/`linestyle_mean` (None keeps each series' own).
