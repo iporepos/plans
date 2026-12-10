@@ -16,7 +16,7 @@ animated GIF of the flooding sequence, and three curve plots
 Self-contained apart from the ``plans.datasets`` raster classes
 (:class:`~plans.datasets.Elevation`, :class:`~plans.datasets.AOI`,
 :class:`~plans.datasets.Depth`) -- no dependency on ``plans.tools.core``.
-All parameters are passed through a single JSON config file.
+All parameters are passed through a single TOML or JSON config file.
 
 .. code-block:: bash
 
@@ -25,7 +25,8 @@ All parameters are passed through a single JSON config file.
 Config file
 -----------
 
-The ``--config``/``-c`` flag points to a JSON file. Template, ready to
+The ``--config``/``-c`` flag points to a TOML or JSON file, chosen by
+the extension (``.toml`` or anything else for JSON). JSON template, ready to
 copy and paste:
 
 .. code-block:: json
@@ -105,6 +106,7 @@ whenever a field changes.
 # ***********************************************************************
 import argparse
 import json
+import tomllib
 import logging
 import time
 from pathlib import Path
@@ -167,22 +169,40 @@ def _type_name(t):
     return t.__name__
 
 
+def read_config_file(file_config):
+    """Read a TOML or JSON config file into a dictionary.
+
+    A ``.toml`` extension is read as TOML; anything else as JSON. TOML
+    has no null: omit an optional key to take its default.
+
+    :param file_config: path to the config file.
+    :type file_config: str or pathlib.Path
+    :return: raw configuration dictionary.
+    :rtype: dict
+    """
+    file_config = Path(file_config)
+    if file_config.suffix.lower() == ".toml":
+        with open(file_config, "rb") as f:
+            return tomllib.load(f)
+    return json.loads(file_config.read_text())
+
+
 def load_config(file_config):
-    """Load, validate and fill defaults for the JSON config file.
+    """Load, validate and fill defaults for the TOML or JSON config file.
 
     Checks that every key in :data:`REQUIRED` is present and of the
     right type, fills in defaults for missing :data:`OPTIONAL` keys,
     type-checks the ones that were provided, and enforces a couple of
     cross-field rules (range pairs, ``make_gif`` needing ``views``).
 
-    :param file_config: path to the JSON config file.
+    :param file_config: path to the TOML or JSON config file.
     :type file_config: str or pathlib.Path
     :return: validated configuration dictionary, defaults included.
     :rtype: dict
     :raises ValueError: if a required field is missing, a field has
         the wrong type, or a cross-field rule is violated.
     """
-    cfg = json.loads(Path(file_config).read_text())
+    cfg = read_config_file(file_config=file_config)
 
     missing = [k for k in REQUIRED if k not in cfg]
     if missing:
@@ -457,7 +477,7 @@ def get_args():
     """
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument(
-        "--config", "-c", required=True, help="Path to the JSON config file"
+        "--config", "-c", required=True, help="Path to the TOML or JSON config file"
     )
     return parser.parse_args()
 

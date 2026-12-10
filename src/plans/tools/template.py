@@ -8,7 +8,7 @@
 
 Self-contained script: copy this single file anywhere and run it with
 Python 3. It has no dependency on the ``plans.tools.core`` module --
-all parameters are passed through a single JSON config file.
+all parameters are passed through a single TOML or JSON config file.
 
 Usage
 -----
@@ -20,7 +20,8 @@ Usage
 Config file
 -----------
 
-The ``--config``/``-c`` flag points to a JSON file. Template, ready to
+The ``--config``/``-c`` flag points to a TOML or JSON file, chosen by
+the extension (``.toml`` or anything else for JSON). JSON template, ready to
 copy and paste:
 
 .. code-block:: json
@@ -35,6 +36,19 @@ copy and paste:
       "views": true,
       "lulc": "lulc_2020.tif"
     }
+
+The same config in TOML (``config.toml``), where comments are allowed:
+
+.. code-block:: toml
+
+    output = "C:/data/run1"
+    label = "catchment_v1"
+    climate = "era5.csv"   # climate series file
+
+    project = "my_project"
+    verbose = true
+    views = true
+    lulc = "lulc_2020.tif"
 
 Required fields
 ~~~~~~~~~~~~~~~~
@@ -58,6 +72,7 @@ whenever you add, rename or remove a field.
 # ***********************************************************************
 import argparse
 import json
+import tomllib
 import logging
 import time
 from pathlib import Path
@@ -80,21 +95,39 @@ OPTIONAL = {
 }
 
 
+def read_config_file(file_config):
+    """Read a TOML or JSON config file into a dictionary.
+
+    A ``.toml`` extension is read as TOML; anything else as JSON. TOML
+    has no null: omit an optional key to take its default.
+
+    :param file_config: path to the config file.
+    :type file_config: str or pathlib.Path
+    :return: raw configuration dictionary.
+    :rtype: dict
+    """
+    file_config = Path(file_config)
+    if file_config.suffix.lower() == ".toml":
+        with open(file_config, "rb") as f:
+            return tomllib.load(f)
+    return json.loads(file_config.read_text())
+
+
 def load_config(file_config):
-    """Load, validate and fill defaults for the JSON config file.
+    """Load, validate and fill defaults for the TOML or JSON config file.
 
     Checks that every key in :data:`REQUIRED` is present and of the
     right type, then fills in defaults for any missing key in
     :data:`OPTIONAL` and type-checks those that were provided.
 
-    :param file_config: path to the JSON config file.
+    :param file_config: path to the TOML or JSON config file.
     :type file_config: str or pathlib.Path
     :return: validated configuration dictionary, defaults included.
     :rtype: dict
     :raises ValueError: if a required field is missing, or any field
         has the wrong type.
     """
-    cfg = json.loads(Path(file_config).read_text())
+    cfg = read_config_file(file_config=file_config)
 
     missing = [k for k in REQUIRED if k not in cfg]
     if missing:
@@ -209,7 +242,7 @@ def get_args():
     """
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument(
-        "--config", "-c", required=True, help="Path to the JSON config file"
+        "--config", "-c", required=True, help="Path to the TOML or JSON config file"
     )
     return parser.parse_args()
 
