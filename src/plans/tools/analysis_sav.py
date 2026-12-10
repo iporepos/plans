@@ -83,7 +83,7 @@ Optional fields (defaults reproduce the original script's behaviour)
 * ``export_rasters`` (bool, default ``true``) -- export a depth ``.tif`` per stage.
 * ``make_gif`` (bool, default ``true``) -- assemble a GIF from the stage
   previews; requires ``"views": true``, since the GIF frames come from
-  those previews.
+  those previews, and the optional ``imageio`` package.
 * ``gif_duration`` (float, default ``0.3``) -- seconds per GIF frame.
 * ``gif_loop`` (int, default ``0``) -- GIF loop count, ``0`` = infinite.
 * ``elevation_view_range`` ([float, float] or ``null``, default ``null``)
@@ -115,7 +115,6 @@ import numpy as np
 import pandas as pd
 import matplotlib as mpl
 import matplotlib.pyplot as plt
-import imageio
 
 from plans.datasets import Elevation, AOI, Depth
 
@@ -416,6 +415,13 @@ def export_data(processed, cfg, logger):
 
     if cfg["make_gif"]:
         if image_paths:
+            # optional dependency, only for GIFs
+            try:
+                import imageio
+            except ImportError as e:
+                raise ImportError(
+                    "make_gif needs the 'imageio' package: pip install imageio"
+                ) from e
             gif_path = folder_output / f"{prefix}_stage_simulation.gif"
             frames = [imageio.imread(p) for p in image_paths]
             imageio.mimsave(
