@@ -1791,6 +1791,8 @@ class TimeSeries(Univar):
                 "color_below": None,
                 "cmap_above": None,
                 "cmap_below": None,
+                "threshold_label": True,  # label T = value on the side panels
+                "color_by_side": False,  # line in the colors of the sides
                 # stats locators
                 "x_stats": 0.73,
                 "x_stats_sep": 0.12,
@@ -1918,6 +1920,8 @@ class TimeSeries(Univar):
         ``color_below``       None                 Color of the fill below the threshold, as ``color_above``.
         ``cmap_above``        None                 Color map of the fill above. Gradients take it first; solid fills take one shade if there is no ``color_above``. None is ``"Blues"``.
         ``cmap_below``        None                 Color map of the fill below, as ``cmap_above``. None is ``"Reds"``.
+        ``threshold_label``   ``True``             Label a custom threshold as ``T = value`` on the histogram and CDF.
+        ``color_by_side``     ``False``            Draw the series line in a dark shade of each side, switching at the crossings. Else the line is dark gray.
         ``gs_*``              auto                 Internal. Replaced by the shared grid of :mod:`plans.viewer`.
         ====================  ===================  =====================================================================================================================
 
@@ -2059,6 +2063,7 @@ class TimeSeries(Univar):
                     axes=axes[1:n_shared],
                     threshold=threshold,
                     above_mean=threshold >= self.data[self.varfield].mean(),
+                    label=specs["threshold_label"],
                 )
 
         # keep y grid lines off the x ticks
@@ -2103,10 +2108,21 @@ class TimeSeries(Univar):
             sp["color"] = "0.15"
         if sp.get("linewidth") is None:
             sp["linewidth"] = 0.5 if len(self.data) > 500 else 0.9
+        if specs["color_by_side"]:
+            # the panel is set up without the line, drawn after by sides
+            sp.update(fill=False, fill_only=True)
         TimeSeries.plot_series(data=self.data, ax=ax, specs=sp)
         TimeSeries.plot_threshold_fill(
             data=self.data, ax=ax, specs=specs, threshold=threshold
         )
+        if specs["color_by_side"]:
+            TimeSeries.plot_threshold_line(
+                data=self.data,
+                ax=ax,
+                specs=specs,
+                threshold=threshold,
+                linewidth=sp["linewidth"],
+            )
         # the style of the line says what it is
         if specs["threshold"] == "mean":
             dc_line = {
@@ -2116,6 +2132,49 @@ class TimeSeries(Univar):
         else:
             dc_line = {"color": "black", "linestyle": "solid"}
         ax.axhline(threshold, linewidth=1.2, zorder=2, **dc_line)
+        return None
+
+    @staticmethod
+    def plot_threshold_line(data, ax, specs, threshold, linewidth):
+        """
+        Plot the series line in a dark shade of each side of the threshold,
+        switching exactly at the crossings. A side takes its color, else the
+        shade at 0.9 of its color map.
+
+        :param data: DataFrame of the series
+        :type data: :class:`pandas.DataFrame`
+        :param ax: axis to plot on
+        :type ax: :class:`matplotlib.axes.Axes`
+        :param specs: plot specification dictionary
+        :type specs: dict
+        :param threshold: value of the threshold
+        :type threshold: float
+        :param linewidth: width of the line
+        :type linewidth: float
+        :return: None
+        :rtype: None
+        """
+        x = mdates.date2num(data[specs["xvar"]])
+        y = data[specs["yvar"]].to_numpy(dtype=float)
+        # the corners of steps, so the line keeps them
+        x, y = mpl.cbook.STEP_LOOKUP_MAP[specs["drawstyle"] or "default"](x, y)
+        xf, yf = TimeSeries.add_crossings(x=x, y=y, levels=np.array([threshold]))
+        tol = 1e-9 * max(1.0, abs(threshold))
+        for side, default_cmap, is_side in (
+            ("above", "Blues", yf >= threshold - tol),
+            ("below", "Reds", yf <= threshold + tol),
+        ):
+            color = specs[f"color_{side}"]
+            if color is None:
+                color = plt.get_cmap(specs[f"cmap_{side}"] or default_cmap)(0.9)
+            ax.plot(
+                mdates.num2date(xf),
+                np.where(is_side, yf, np.nan),
+                color=color,
+                linewidth=linewidth,
+                linestyle=specs["linestyle"],
+                zorder=specs["zorder_data"],
+            )
         return None
 
     @staticmethod
@@ -3293,9 +3352,34 @@ class TimeSeries(Univar):
                 "threshold": 0,
                 "threshold_side": "both",
                 "threshold_step": 0.5 if kind == "standard" else None,
+                "threshold_label": False,
+                "color_by_side": True,
             }
         )
         return ts
+
+    def view_anomaly(self, kind="absolute", show=True, return_fig=False):
+        """
+        View the anomalies of the series, from :meth:`get_anomaly_series`. The
+        line is blue above zero and red below. Histogram and CDF show the zero
+        line and the mean: with a reference period shorter than the record, the
+        gap between them is the shift.
+
+        :param kind: ``"absolute"``, ``"relative"`` or ``"standard"``
+        :type kind: str
+        :param show: option for showing instead of saving
+        :type show: bool
+        :param return_fig: option for returning the figure object
+        :type return_fig: bool
+        :return: figure object if ``return_fig`` is True, else None
+        :rtype: :class:`matplotlib.figure.Figure` or None
+        """
+        ts = self.get_anomaly_series(kind=kind)
+        ts.view_specs["folder"] = self.view_specs["folder"]
+        ts.view_specs["filename"] = "{}_anomaly_{}".format(
+            self.view_specs["filename"], kind
+        )
+        return ts.view(show=show, return_fig=return_fig)
 
 
 # Chronological classes - collections

@@ -22,6 +22,7 @@ The test suite verifies that:
 * ``get_anomaly`` matches calendar-month, brute-force and single normals,
   removes an hourly cycle and rejects bad windows.
 * ``get_anomaly_series`` gives a plain series with the plot presets.
+* ``view_anomaly`` draws the line by side, the zero line and the mean.
 * Series, histogram and CDF share the y limits, and mean lines are dashed gray.
 * Threshold highlights fill exactly to the crossings, follow steps, keep gaps
   and check their specs.
@@ -1038,6 +1039,51 @@ class TestAnomaly(unittest.TestCase):
                 self.assertIn("1996-01-01 to 2000-12-31", specs["title"])
         with self.assertRaises(ValueError):
             ts.get_anomaly_series(kind="percent")
+
+    def test_view(self):
+        ts = self.make(freq="MS")
+        ts.normal_period = ("1996-01-01", "2000-12-31")
+        fig = ts.view_anomaly(kind="standard", show=False, return_fig=True)
+        self.addCleanup(plt.close, fig)
+        ax, ax_hist, ax_cdf = fig.get_axes()
+        # line blue above zero and red below, then the zero line
+        line_above, line_below, line_zero = ax.get_lines()
+        np.testing.assert_allclose(
+            mcolors.to_rgba(line_above.get_color()), plt.get_cmap("Blues")(0.9)
+        )
+        np.testing.assert_allclose(
+            mcolors.to_rgba(line_below.get_color()), plt.get_cmap("Reds")(0.9)
+        )
+        self.assertTrue(np.nanmin(line_above.get_ydata()) >= -1e-9)
+        self.assertTrue(np.nanmax(line_below.get_ydata()) <= 1e-9)
+        self.assertEqual(line_zero.get_ydata()[0], 0)
+        # zero line without label, and the labeled mean
+        for ax_side in (ax_hist, ax_cdf):
+            self.assertEqual(ax_side.get_lines()[-1].get_ydata()[0], 0)
+            ls_texts = [t.get_text() for t in ax_side.texts]
+            self.assertFalse(any(t.startswith("T =") for t in ls_texts))
+            self.assertTrue(any("mu" in t for t in ls_texts))
+
+    def test_line_by_side(self):
+        dates = pd.date_range(start="2000-01-01", periods=2, freq="D")
+        ts = TimeSeries(name="Cross")
+        ts.set_data(
+            input_df=pd.DataFrame({"datetime": dates, "v": [-1.0, 1.0]}),
+            input_dtfield="datetime",
+            input_varfield="v",
+        )
+        ts.view_specs.update(
+            threshold=0, color_by_side=True, color_above="k", layout="simple"
+        )
+        fig = ts.view(show=False, return_fig=True)
+        self.addCleanup(plt.close, fig)
+        line_above, line_below, _ = fig.get_axes()[0].get_lines()
+        self.assertEqual(line_above.get_color(), "k")
+        # both switch at the crossing, in the middle
+        x_mid = mdates.date2num(dates).mean()
+        for line, i in [(line_above, 1), (line_below, 1)]:
+            self.assertAlmostEqual(mdates.date2num(line.get_xdata()[i]), x_mid)
+            self.assertEqual(line.get_ydata()[i], 0)
 
     def test_attributes_stay(self):
         ts = self.make(freq="MS")
