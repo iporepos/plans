@@ -98,6 +98,31 @@ class WaterBalanceSeries(TimeSeries):
         on the months whose start is inside ``normal_period`` (None is the whole
         record). See :func:`plans.stochastic.indices.get_standard_index`.
 
+        **Usage**
+
+        >>> rain.normal_period = ("1991-01-01", "2020-12-31")  # optional
+        >>> rain.get_standard_index(scale=3)  # table; also stores the fit
+        >>> rain.view_standard_index(scale=3)
+        >>> flow = discharge.to_streamflow()
+        >>> flow.get_sri(scale=3)
+
+        .. warning::
+
+            - Gamma cannot lean left, and with its location at 0 it fits poorly
+              a variable that sits on a high floor, such as a sustained low flow.
+              In tests with known truth, errors at index +/-2 reached 0.5 to 0.85.
+              ``"pearson3"`` fixed those shapes but is noisier with 30 years of
+              data, and missed the dry tail of a lognormal-like low flow by about 1.1.
+            - Weekly or 10-day records are split by days, as if rain was even
+              within each record.
+            - Rain files that store only wet records look incomplete: fill the
+              zeros first.
+            - Indices usually want 30 years of reference data. No minimum is
+              enforced.
+            - Values beyond about +/-3 extrapolate the fitted curve: read them as
+              far outside the record, not as a measured rarity. Indices are
+              clipped to +/-5.
+
         :param scale: number of months of the sums
         :type scale: int
         :param distribution: ``"gamma"``, ``"lognormal"`` or ``"pearson3"``. None
