@@ -150,6 +150,10 @@ raster cells belong to that catchment within the global spatial extent of the pr
 The footprint is binary: cells inside take the value 1 and cells outside take 0. Any
 other value is treated as outside when the footprint masks another map.
 
+New projects name this folder ``catchments/``. Projects that use ``basins/`` keep working
+and are never renamed; if both folders exist, ``plans`` reads them as one list, and a
+catchment found in both is taken from ``catchments/``, with a warning.
+
 .. admonition:: Main basin standard subfolder
   :class: important
 

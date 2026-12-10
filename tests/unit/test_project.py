@@ -15,6 +15,7 @@ The test suite verifies that:
 * ``get_basins()`` lists only basin folders holding a basin map.
 * Catchments are read from ``catchments/`` and ``basins/``; on a duplicate
   name ``catchments/`` wins, with a warning, and ``get_basins()`` is an alias.
+* New projects get ``catchments/``; projects with only ``basins/`` keep that layout.
 * ``new_project()`` writes ``project_info.toml`` once; loading never rewrites it.
 * Name and base folder come from the folder location, not from the file.
 * A legacy ``project_info.csv`` loads with a deprecation warning and is not modified.
@@ -190,6 +191,25 @@ class TestLoadProject(unittest.TestCase):
         self.assertEqual(file_main.parent.parent.name, "catchments")
         self.assertTrue(any("main" in str(w.message) for w in ls))
         self.assertEqual(file_old.parent.parent.name, "basins")
+
+    def test_default_catchments_folder(self):
+        p = new_project(specs={"folder_base": str(self.folder_base), "name": "layout"})
+        folder_data = self.folder_base / "layout" / "data"
+        self.assertTrue((folder_data / "catchments" / "main").is_dir())
+        self.assertFalse((folder_data / "basins").exists())
+        file_basin = p.get_file(title="Basin Area", extras={"basin": "upper"})
+        self.assertEqual(file_basin.parent.parent.name, "catchments")
+
+    def test_basins_layout_kept(self):
+        # an existing basins project gets no catchments folder
+        folder = self.folder_base / "legacy_layout"
+        (folder / "data" / "basins" / "main").mkdir(parents=True)
+        (folder / "data" / "basins" / "main" / "basin.tif").write_bytes(b"")
+        p = load_project(project_folder=folder)
+        self.assertFalse((folder / "data" / "catchments").exists())
+        self.assertEqual(p.get_catchments(), ["main"])
+        file_basin = p.get_file(title="Basin Area", extras={"basin": "upper"})
+        self.assertEqual(file_basin.parent.parent.name, "basins")
 
     def test_toy_project_file(self):
         # read only: loading the toy would add folders inside the package

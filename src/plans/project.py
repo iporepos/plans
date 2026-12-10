@@ -293,6 +293,18 @@ class Project(FileSys):
             self.export_project_file()
         return None
 
+    def setup_subfolders(self):
+        """
+        Make all missing subfolders. A project with only a ``basins/`` folder
+        keeps that layout and gets no ``catchments/`` folder.
+        """
+        legacy = self._is_basins_layout()
+        for folder in self.data["folder"].values:
+            if legacy and folder.startswith("data/catchments"):
+                continue
+            os.makedirs(Path(self.folder_root) / folder, exist_ok=True)
+        return None
+
     def update(self):
         super().update()
         if self.folder_root is not None:
@@ -326,7 +338,7 @@ class Project(FileSys):
             "climate/{scenario}", "climate/observed"
         )
         df["folder"] = df["folder"].str.replace("lulc/{scenario}", "lulc/observed")
-        df["folder"] = df["folder"].str.replace("basins/{basin}", "basins/main")
+        df["folder"] = df["folder"].str.replace("catchments/{basin}", "catchments/main")
         # set templates as none
         df["file_template"] = None
 
@@ -412,6 +424,16 @@ class Project(FileSys):
         ext = ".csv" if legacy else ".toml"
         return Path(self.folder_data) / f"project_info{ext}"
 
+    def _is_basins_layout(self):
+        """
+        Check if the project uses only the legacy ``basins/`` folder.
+
+        :rtype: bool
+        """
+        return os.path.isdir(self.folder_basins) and not os.path.isdir(
+            self.folder_catchments
+        )
+
     def _get_catchment_folders(self):
         """
         Map catchment names to subfolders holding a catchment map.
@@ -477,7 +499,10 @@ class Project(FileSys):
             folder = Path(folder_parent) / name
             if folder.is_dir():
                 return folder
-        return Path(self.folder_basins) / name
+        # new catchment: follow the project layout
+        if self._is_basins_layout():
+            return Path(self.folder_basins) / name
+        return Path(self.folder_catchments) / name
 
     def get_scenarios_climate(self):
         # todo docstring
