@@ -12,6 +12,7 @@ The test suite verifies that:
 
 * ``load_project()`` on a folder without a project file creates the file,
   keeps existing files and returns a usable project.
+* ``get_basins()`` lists only basin folders holding a basin map.
 
 Projects are built in one temporary folder per test class.
 
@@ -66,6 +67,19 @@ class TestLoadProject(unittest.TestCase):
         # loads again from the new file
         p = load_project(project_folder=folder)
         self.assertEqual(p.name, "bare")
+
+    def test_get_basins(self):
+        folder = self.folder_base / "basins"
+        folder_basins = folder / "data" / "basins"
+        for name in ["main", "upper", "empty"]:
+            (folder_basins / name).mkdir(parents=True)
+        (folder_basins / "main" / "basin.tif").write_bytes(b"")
+        (folder_basins / "upper" / "basin.tif").write_bytes(b"")
+        (folder_basins / "notes.txt").write_text("stray file")
+
+        p = load_project(project_folder=folder)
+
+        self.assertEqual(p.get_basins(), ["main", "upper"])
 
 
 # SCRIPT

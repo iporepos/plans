@@ -330,8 +330,21 @@ class Project(FileSys):
         return dict_meta
 
     def get_basins(self):
-        # todo docstring
-        return os.listdir(self.folder_basins)
+        """
+        Get the names of basin subfolders that hold a basin map.
+
+        :return: sorted list of basin names
+        :rtype: list
+        """
+        if not os.path.isdir(self.folder_basins):
+            return []
+        file_name = self.get_file_name(title="Basin Area")
+        ls_basins = []
+        for folder in sorted(os.listdir(self.folder_basins)):
+            # skip stray files and folders without a basin map
+            if os.path.isfile(Path(self.folder_basins) / folder / file_name):
+                ls_basins.append(folder)
+        return ls_basins
 
     def get_scenarios_climate(self):
         # todo docstring
