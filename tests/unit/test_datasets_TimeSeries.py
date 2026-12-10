@@ -18,7 +18,9 @@ The test suite verifies that:
 * ``interpolate_gaps`` fills small gaps without losing the edge values.
 * ``get_trend`` works on yearly or coarser steps with gaps, in units per year,
   and raises on sub-yearly steps.
-* ``get_coverage``, ``get_normal`` and ``get_anomaly`` return known values.
+* ``get_coverage`` and ``get_normal`` return known values.
+* ``get_anomaly`` matches calendar-month, brute-force and single normals,
+  removes an hourly cycle and rejects bad windows.
 * Series, histogram and CDF share the y limits, and mean lines are dashed gray.
 * Threshold highlights fill exactly to the crossings, follow steps, keep gaps
   and check their specs.
@@ -899,14 +901,127 @@ class TestTrend(unittest.TestCase):
         self.assertEqual(dc_normal["n"], 2)
         df = ts.get_anomaly(start="1951-01-01", end="1952-12-31")
         np.testing.assert_allclose(df["anomaly"], [-1.0, 1.0, 3.0, 5.0])
-        np.testing.assert_allclose(df["anomaly_rel"], [-0.5, 0.5, 1.5, 2.5])
+        np.testing.assert_allclose(df["anomaly_rel"], [-50.0, 50.0, 150.0, 250.0])
         np.testing.assert_allclose(
             df["zscore"], np.array([-1.0, 1.0, 3.0, 5.0]) / np.sqrt(2)
         )
+        np.testing.assert_allclose(df["normal"], 2.0)
+        np.testing.assert_allclose(df["sd"], np.sqrt(2))
 
-    def test_anomaly_rel_needs_positive_mean(self):
+    def test_anomaly_rel_of_absolute_normal(self):
+        # blank only at a normal of zero
         ts = self.make_yearly(dates=self.dates[:3], values=np.array([-1.0, 0.0, 1.0]))
         self.assertTrue(ts.get_anomaly()["anomaly_rel"].isna().all())
+        ts = self.make_yearly(dates=self.dates[:2], values=np.array([-1.0, -3.0]))
+        np.testing.assert_allclose(ts.get_anomaly()["anomaly_rel"], [50.0, -50.0])
+
+
+class TestAnomaly(unittest.TestCase):
+
+    def make(self, freq, start="1996-01-01", end="2005-12-31", cls=TimeSeries):
+        ts = cls(name="Anomaly")
+        ts.generate(start=start, end=end, freq=freq, seed=11, inplace=True)
+        return ts
+
+    def test_monthly_is_calendar_month(self):
+        for freq in ["MS", "ME"]:
+            with self.subTest(freq=freq):
+                ts = self.make(freq=freq)
+                ts.normal_period = ("1996-01-01", "2002-12-31")
+                df = ts.get_anomaly()
+                d, v = df[ts.dtfield], df[ts.varfield]
+                is_ref = (d <= "2002-12-31").to_numpy()
+                g = v[is_ref].groupby(d[is_ref].dt.month)
+                np.testing.assert_allclose(df["normal"], d.dt.month.map(g.mean()))
+                np.testing.assert_allclose(df["sd"], d.dt.month.map(g.std()))
+
+    def test_daily_brute_force(self):
+        ts = self.make(freq="D")
+        ts.normal_period = ("1996-01-01", "2002-12-31")
+        df = ts.get_anomaly()
+        d, v = df[ts.dtfield], df[ts.varfield]
+        i = d[d == "2003-07-10"].index[0]
+        # 15 days on each side of the same date, in the reference years
+        is_near = (d.dt.month * 100 + d.dt.day).between(625, 725)
+        is_ref = is_near & (d <= "2002-12-31")
+        self.assertAlmostEqual(df["normal"][i], v[is_ref].mean())
+        self.assertAlmostEqual(df["sd"][i], v[is_ref].std())
+
+    def test_yearly_one_normal(self):
+        dates = pd.date_range(start="1971-01-01", periods=30, freq="YS")
+        values = np.random.default_rng(1).normal(100, 10, 30)
+        ts = TimeSeries(name="Yearly")
+        ts.set_data(
+            input_df=pd.DataFrame({"datetime": dates, "v": values}),
+            input_dtfield="datetime",
+            input_varfield="v",
+        )
+        ts.normal_window = None
+        v = ts.data[ts.varfield]
+        np.testing.assert_allclose(ts.get_anomaly()["normal"], v.mean())
+        # the default window does the same on stamps of the same day
+        ts.normal_window = "15D"
+        np.testing.assert_allclose(ts.get_anomaly()["normal"], v.mean())
+
+    def test_hourly_cycle(self):
+        dates = pd.date_range(start="2001-01-01", end="2002-12-31 23:00", freq="h")
+        ts = TimeSeries(name="Hourly")
+        ts.set_data(
+            input_df=pd.DataFrame(
+                {"datetime": dates, "v": 20 - 6 * np.cos(2 * np.pi * dates.hour / 24)}
+            ),
+            input_dtfield="datetime",
+            input_varfield="v",
+        )
+        ts.normal_window_day = "0h"
+        df = ts.get_anomaly()
+        np.testing.assert_allclose(df["anomaly"], 0, atol=1e-9)
+        # zero spread gives a blank z-score
+        self.assertTrue(df["zscore"].isna().all())
+
+    def test_bad_windows(self):
+        ts = self.make(freq="MS")
+        for attr, bad in [
+            ("normal_window", "1MS"),
+            ("normal_window", "1M"),
+            ("normal_window", "1h"),
+            ("normal_window_day", "1D"),
+        ]:
+            with self.subTest(attr=attr, bad=bad):
+                ts.normal_window, ts.normal_window_day = "15D", "1h"
+                setattr(ts, attr, bad)
+                with self.assertRaises(ValueError):
+                    ts.get_anomaly()
+
+    def test_period(self):
+        dates = pd.date_range(start="2001-01-01", periods=72, freq="h")
+        ts = TimeSeries(name="Hourly")
+        ts.set_data(
+            input_df=pd.DataFrame({"datetime": dates, "v": np.arange(72.0)}),
+            input_dtfield="datetime",
+            input_varfield="v",
+        )
+        ts.normal_window = None
+        # a date-only end includes the whole day
+        ts.normal_period = ("2001-01-01", "2001-01-01")
+        self.assertAlmostEqual(ts.get_anomaly()["normal"][0], 11.5)
+        # start and end win over the period
+        df = ts.get_anomaly(start="2001-01-02", end="2001-01-02")
+        self.assertAlmostEqual(df["normal"][0], 35.5)
+        # fewer than two reference values: blank
+        df = ts.get_anomaly(start="2001-01-01 00:00", end="2001-01-01 00:30")
+        self.assertTrue(df["normal"].isna().all())
+
+    def test_attributes_stay(self):
+        ts = self.make(freq="MS")
+        ts.normal_period = ("1996-01-01", "2000-12-31")
+        ts.normal_window = "45D"
+        ts.set_data(
+            input_df=ts.data, input_dtfield=ts.dtfield, input_varfield=ts.varfield
+        )
+        ts.update()
+        self.assertEqual(ts.normal_period, ("1996-01-01", "2000-12-31"))
+        self.assertEqual(ts.normal_window, "45D")
 
 
 # ... {develop}

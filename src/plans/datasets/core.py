@@ -12,7 +12,7 @@ Primitive classes for handling datasets.
 
 # Native imports
 # =======================================================================
-import os, glob, copy
+import os, glob, copy, re
 import warnings
 
 # ... {develop}
@@ -185,6 +185,11 @@ class TimeSeries(Univar):
         self.epochs_n = None
         self.smallgaps_n = None
         self.eva = None
+
+        # normals of the anomalies. See get_anomaly()
+        self.normal_period = None  # (start, end), None is the whole record
+        self.normal_window = "15D"  # half-width around the same date
+        self.normal_window_day = "1h"  # half-width around the same clock time
 
         # incoming data
         self.file_data = None
@@ -3109,32 +3114,131 @@ class TimeSeries(Univar):
             "end": df[self.dtfield].iloc[-1],
         }
 
+    @staticmethod
+    def _get_half_width(text, units, name):
+        """
+        Parse a window such as ``"15D"`` or ``"1h"``, in the given units only.
+        """
+        match = re.fullmatch(r"(\d+)({})".format("|".join(units)), str(text))
+        if match is None:
+            raise ValueError(
+                "{} takes {}, e.g. '2{}'".format(name, " or ".join(units), units[0])
+            )
+        return pd.Timedelta(text)
+
     def get_anomaly(self, start=None, end=None):
         """
-        Get the anomalies of the series relative to the normal of a reference
-        normal period. See :meth:`get_normal`.
+        Get the anomalies of the series relative to time-of-year normals.
 
-        The normal is a single value, so sub-yearly series keep their cycle in the
-        anomalies. Aggregate them first if that is not wanted.
+        For each value, the normal is the mean of the reference records within
+        ``normal_window`` of the same date, in any year, and within
+        ``normal_window_day`` of the same clock time; ``sd`` is their sample
+        standard deviation. Both windows are inclusive and wrap around the year
+        and midnight. So monthly series get calendar-month normals, yearly series
+        one normal, and finer series a smooth one.
 
-        :param start: [optional] first date of the reference normal period.
-            Default is the first record.
+        The reference records are those inside ``normal_period`` (None is the
+        whole record). A date-only end includes the whole day.
+
+        :param start: [optional] first date of the reference period. Wins over
+            ``normal_period``.
         :type start: str or :class:`pandas.Timestamp`
-        :param end: [optional] last date of the reference normal period.
-            Default is the last record.
+        :param end: [optional] last date of the reference period. Wins over
+            ``normal_period``.
         :type end: str or :class:`pandas.Timestamp`
-        :return: all records, with the columns ``anomaly`` (value minus mean),
-            ``anomaly_rel`` (anomaly over mean, NaN when the mean is not positive)
-            and ``zscore`` (anomaly over the standard deviation)
+        :return: all records, sorted by date, with the columns ``anomaly`` (value
+            minus normal), ``anomaly_rel`` (percent of the absolute normal, NaN if
+            the normal is 0), ``zscore`` (anomaly over ``sd``, NaN if ``sd`` is 0),
+            ``normal`` and ``sd``. All are NaN with fewer than 2 reference values.
         :rtype: :class:`pandas.DataFrame`
         """
-        dc_normal = self.get_normal(start=start, end=end)
-        mean, sd = dc_normal["mean"], dc_normal["sd"]
+        if self.data is None:
+            raise ValueError("There is no data")
         df = self.data[[self.dtfield, self.varfield]].sort_values(by=self.dtfield)
         df = df.reset_index(drop=True)
-        df["anomaly"] = df[self.varfield] - mean
-        df["anomaly_rel"] = df["anomaly"] / mean if mean > 0 else np.nan
-        df["zscore"] = df["anomaly"] / sd if sd > 0 else np.nan
+        dates = df[self.dtfield]
+        values = df[self.varfield].astype(float)
+
+        # REFERENCE
+        # -------------------------------------------------------------------
+        period = self.normal_period if self.normal_period is not None else (None, None)
+        start = period[0] if start is None else start
+        end = period[1] if end is None else end
+        is_ref = values.notna()
+        if start is not None:
+            is_ref &= dates >= pd.Timestamp(start)
+        if end is not None:
+            end = pd.Timestamp(end)
+            if end == end.normalize():  # a date includes the whole day
+                end = end + pd.Timedelta(days=1) - pd.Timedelta(1, "ns")
+            is_ref &= dates <= end
+
+        # KEYS of date (day of a leap year) and clock time (minutes)
+        # -------------------------------------------------------------------
+        n_size = len(df)
+        if self.normal_window is None:  # one normal for everything
+            vct_date, vct_clock = np.zeros(n_size, int), np.zeros(n_size, int)
+            half_date, half_clock = 0, 0
+        else:
+            half_date = self._get_half_width(
+                text=self.normal_window, units=("D", "W"), name="normal_window"
+            ).days
+            vct_cum = np.cumsum([0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30])
+            vct_date = vct_cum[dates.dt.month.to_numpy() - 1] + dates.dt.day.to_numpy()
+            vct_clock = (dates.dt.hour * 60 + dates.dt.minute).to_numpy()
+            half_clock = 0
+            if self.normal_window_day is None:  # all hours pooled
+                vct_clock = np.zeros(n_size, int)
+            else:
+                half_clock = (
+                    self._get_half_width(
+                        text=self.normal_window_day,
+                        units=("h", "min"),
+                        name="normal_window_day",
+                    ).total_seconds()
+                    / 60
+                )
+
+        # SUMS of the reference by cell, then over the windows
+        # -------------------------------------------------------------------
+        u_date, i_date = np.unique(vct_date, return_inverse=True)
+        u_clock, i_clock = np.unique(vct_clock, return_inverse=True)
+        # centered values keep the precision of the sums of squares
+        offset = values[is_ref].mean() if is_ref.any() else 0.0
+        x = (values - offset).to_numpy()
+        is_ref = is_ref.to_numpy()
+        cells = np.zeros((3, len(u_date), len(u_clock)))
+        for k, w in enumerate((np.ones_like(x), x, x**2)):
+            np.add.at(cells[k], (i_date[is_ref], i_clock[is_ref]), w[is_ref])
+
+        def get_near(keys, half, cycle):
+            d = np.abs(keys[:, None] - keys[None, :])
+            return (np.minimum(d, cycle - d) <= half).astype(float)
+
+        near_date = get_near(keys=u_date, half=half_date, cycle=366)
+        near_clock = get_near(keys=u_clock, half=half_clock, cycle=1440)
+        n, s, ss = (near_date @ c @ near_clock for c in cells)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            mean = s / n
+            sd = np.sqrt(np.clip(ss - n * mean**2, 0, None) / (n - 1))
+        mean = np.where(n < 2, np.nan, mean)
+        sd = np.where(n < 2, np.nan, sd)
+
+        # ANOMALIES
+        # -------------------------------------------------------------------
+        normal = mean[i_date, i_clock] + offset
+        sd = sd[i_date, i_clock]
+        # round-off of a constant reference
+        sd = np.where(sd <= 1e-7 * np.maximum(1, np.abs(normal)), 0, sd)
+        diff = values.to_numpy() - normal
+        with np.errstate(invalid="ignore", divide="ignore"):
+            df["anomaly"] = diff
+            df["anomaly_rel"] = np.where(
+                normal == 0, np.nan, 100 * diff / np.abs(normal)
+            )
+            df["zscore"] = np.where(sd == 0, np.nan, diff / sd)
+        df["normal"] = normal
+        df["sd"] = sd
         return df
 
 
