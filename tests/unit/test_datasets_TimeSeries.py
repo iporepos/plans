@@ -19,6 +19,9 @@ The test suite verifies that:
 * ``get_trend`` works on yearly or coarser steps with gaps, in units per year,
   and raises on sub-yearly steps.
 * ``get_coverage``, ``get_normal`` and ``get_anomaly`` return known values.
+* Series, histogram and CDF share the y limits, and mean lines are dashed gray.
+* Threshold highlights fill exactly to the crossings, follow steps, keep gaps
+  and check their specs.
 
 """
 # IMPORTS
@@ -34,6 +37,7 @@ import unittest
 # External imports
 # =======================================================================
 import matplotlib.pyplot as plt
+import matplotlib.collections as mcollections
 import matplotlib.colors as mcolors
 import matplotlib.dates as mdates
 import numpy as np
@@ -633,6 +637,118 @@ class TestTimeSeries(unittest.TestCase):
         self.assertFalse(np.isnan(vct).any())
         self.assertEqual(vct[0], 1.0)
         self.assertEqual(vct[-1], 1.0)
+
+
+class TestThreshold(unittest.TestCase):
+
+    def make(self, values, n_pad=0):
+        # daily series, with optional constant records to pass 500
+        values = np.concatenate([values, np.full(n_pad, values[-1])])
+        dates = pd.date_range(start="2020-01-01", periods=len(values), freq="D")
+        ts = TimeSeries(name="Highlights")
+        ts.set_data(
+            input_df=pd.DataFrame({"datetime": dates, "v": values}),
+            input_dtfield="datetime",
+            input_varfield="v",
+        )
+        ts.view_specs.update({"layout": "simple", "n_dates": None})
+        return ts
+
+    def get_ax(self, ts, layout="simple", **specs):
+        ts.view_specs.update(specs, layout=layout)
+        fig = ts.view(show=False, return_fig=True)
+        self.addCleanup(plt.close, fig)
+        return fig.get_axes()[0]
+
+    def get_fills(self, ax):
+        return [c for c in ax.collections if isinstance(c, mcollections.PolyCollection)]
+
+    def get_x(self, ts, i):
+        return mdates.date2num(ts.data[ts.dtfield].iloc[i])
+
+    def test_errors(self):
+        ts = self.make(values=np.array([1.0, 3.0, 1.0]))
+        for specs in [
+            {"threshold": "median"},
+            {"threshold": 2, "threshold_side": "up"},
+            {"threshold": 2, "threshold_step": 0},
+            {"threshold": 2, "threshold_step": -1},
+        ]:
+            with self.subTest(specs=specs):
+                with self.assertRaises(ValueError):
+                    self.get_ax(ts=ts, **specs)
+                ts.view_specs.update(ts.view_specs_base)
+
+    def test_fill_ends_at_crossings(self):
+        ts = self.make(values=np.array([1.0, 3.0, 1.0]))
+        ax = self.get_ax(ts=ts, threshold=2)
+        fill_above, fill_below = self.get_fills(ax=ax)
+        vct = fill_above.get_paths()[0].vertices
+        x0, x1 = self.get_x(ts=ts, i=0), self.get_x(ts=ts, i=1)
+        self.assertAlmostEqual(vct[:, 0].min(), (x0 + x1) / 2)
+        self.assertAlmostEqual(vct[:, 1].min(), 2.0)
+        self.assertAlmostEqual(vct[:, 1].max(), 3.0)
+        # default colors: blue above and red below
+        self.assertGreater(fill_above.get_facecolor()[0][2], 0.5)
+        self.assertGreater(fill_below.get_facecolor()[0][0], 0.5)
+
+    def test_sides_and_colors(self):
+        ts = self.make(values=np.array([1.0, 3.0, 1.0]))
+        ax = self.get_ax(ts=ts, threshold=2, threshold_side="below", color_below="k")
+        ls_fills = self.get_fills(ax=ax)
+        self.assertEqual(len(ls_fills), 1)
+        np.testing.assert_allclose(ls_fills[0].get_facecolor()[0], (0, 0, 0, 1))
+        # a cmap gives one shade of it
+        ts = self.make(values=np.array([1.0, 3.0, 1.0]))
+        ax = self.get_ax(
+            ts=ts, threshold=2, threshold_side="above", cmap_above="Greens"
+        )
+        color = self.get_fills(ax=ax)[0].get_facecolor()[0]
+        np.testing.assert_allclose(color, plt.get_cmap("Greens")(0.7))
+
+    def test_gaps_not_bridged(self):
+        ts = self.make(values=np.array([3.0, 4.0, np.nan, 3.0, 4.0]))
+        ax = self.get_ax(ts=ts, threshold=2, threshold_side="above")
+        self.assertEqual(len(self.get_fills(ax=ax)[0].get_paths()), 2)
+
+    def test_fill_follows_steps(self):
+        ts = self.make(values=np.array([1.0, 3.0, 1.0]))
+        ax = self.get_ax(ts=ts, threshold=2, drawstyle="steps-post")
+        vct = self.get_fills(ax=ax)[0].get_paths()[0].vertices
+        # the step up is at the second record, and lasts to the third
+        np.testing.assert_allclose(
+            [vct[:, 0].min(), vct[:, 0].max()],
+            [self.get_x(ts=ts, i=1), self.get_x(ts=ts, i=2)],
+        )
+        self.assertAlmostEqual(vct[:, 1].max(), 3.0)
+
+    def test_lines(self):
+        # custom threshold: solid black
+        ts = self.make(values=np.array([1.0, 3.0, 1.0]))
+        ax = self.get_ax(ts=ts, threshold=2)
+        line_series, line_threshold = ax.get_lines()
+        self.assertEqual(line_series.get_color(), "0.15")
+        self.assertEqual(line_series.get_linewidth(), 0.9)
+        self.assertEqual(line_threshold.get_color(), "black")
+        self.assertEqual(line_threshold.get_linestyle(), "-")
+        # mean: dashed dark gray, at the mean; thinner above 500 records
+        ts = self.make(values=np.array([1.0, 3.0, 1.0]), n_pad=600)
+        ax = self.get_ax(ts=ts, threshold="mean")
+        line_series, line_threshold = ax.get_lines()
+        self.assertEqual(line_series.get_linewidth(), 0.5)
+        self.assertEqual(line_threshold.get_color(), "0.35")
+        self.assertEqual(line_threshold.get_linestyle(), "--")
+        self.assertAlmostEqual(line_threshold.get_ydata()[0], ts.data["v"].mean())
+
+    def test_layouts(self):
+        ts = self.make(values=np.array([1.0, 3.0, 1.0]))
+        for layout in ["full", "mini", "simple", "simple-shallow", "default"]:
+            with self.subTest(layout=layout):
+                ax = self.get_ax(ts=ts, layout=layout, threshold=2)
+                self.assertEqual(len(self.get_fills(ax=ax)), 2)
+        # ignored in the epochs layout
+        ax = self.get_ax(ts=ts, layout="epochs", threshold=2)
+        self.assertEqual(len(self.get_fills(ax=ax)), 0)
 
 
 class TestTrend(unittest.TestCase):

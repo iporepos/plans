@@ -1778,6 +1778,14 @@ class TimeSeries(Univar):
                 "n_dates": 5,
                 "format_dates": "%Y-%m-%d",
                 "include_eva": False,
+                # threshold highlights
+                "threshold": None,  # None (off), a number or "mean"
+                "threshold_side": "both",  # "both", "above" or "below"
+                "threshold_step": None,  # None is solid, a number is a gradient
+                "color_above": None,
+                "color_below": None,
+                "cmap_above": None,
+                "cmap_below": None,
                 # stats locators
                 "x_stats": 0.73,
                 "x_stats_sep": 0.12,
@@ -1898,6 +1906,13 @@ class TimeSeries(Univar):
         ``n_dates``           ``5``                Number of date ticks, evenly spaced in time. None chooses them automatically.
         ``format_dates``      ``"%Y-%m-%d"``       Format of the date labels.
         ``include_eva``       ``False``            Show the annual maxima and their model. Needs the extreme values analysis.
+        ``threshold``         None                 Threshold of the highlights: a number, or ``"mean"`` for the mean of the series. None is off.
+        ``threshold_side``    ``"both"``           Side of the highlights: ``"both"``, ``"above"`` or ``"below"``.
+        ``threshold_step``    None                 Not in use. Fills are solid.
+        ``color_above``       None                 Color of the fill above the threshold. None is a blue.
+        ``color_below``       None                 Color of the fill below the threshold. None is a red.
+        ``cmap_above``        None                 Color map of the fill above, used if ``color_above`` is None.
+        ``cmap_below``        None                 Color map of the fill below, used if ``color_below`` is None.
         ``gs_*``              auto                 Internal. Replaced by the shared grid of :mod:`plans.viewer`.
         ====================  ===================  =====================================================================================================================
 
@@ -1945,9 +1960,14 @@ class TimeSeries(Univar):
         ax.cla()
 
         if specs["layout"] == "epochs":
+            # the threshold is ignored here
             self._plot_epochs(ax=ax, ax_legend=axes[1], specs=specs)
         else:
-            TimeSeries.plot_series(data=self.data, ax=ax, specs=specs)
+            threshold = TimeSeries.get_threshold(data=self.data, specs=specs)
+            if threshold is None:
+                TimeSeries.plot_series(data=self.data, ax=ax, specs=specs)
+            else:
+                self._plot_highlights(ax=ax, specs=specs, threshold=threshold)
 
         # handle eva
         # ----------------------------------------------
@@ -2043,6 +2063,183 @@ class TimeSeries(Univar):
             return fig
         else:
             viewer.ship_fig(fig=fig, show=show, file_output=file_path, dpi=specs["dpi"])
+
+    def _plot_highlights(self, ax, specs, threshold):
+        """
+        Plot the series with fills between it and the threshold, and the
+        threshold line. The line of the series is dark gray, unless set by the user.
+
+        :param ax: axis of the series
+        :type ax: :class:`matplotlib.axes.Axes`
+        :param specs: plot specification dictionary
+        :type specs: dict
+        :param threshold: value of the threshold
+        :type threshold: float
+        :return: None
+        :rtype: None
+        """
+        sp = dict(specs)
+        if sp["color"] == self.view_specs_base.get("color"):
+            sp["color"] = "0.15"
+        if sp.get("linewidth") is None:
+            sp["linewidth"] = 0.5 if len(self.data) > 500 else 0.9
+        TimeSeries.plot_series(data=self.data, ax=ax, specs=sp)
+        TimeSeries.plot_threshold_fill(
+            data=self.data, ax=ax, specs=specs, threshold=threshold
+        )
+        # the style of the line says what it is
+        if specs["threshold"] == "mean":
+            dc_line = {
+                "color": specs["color_mean"],
+                "linestyle": specs["linestyle_mean"],
+            }
+        else:
+            dc_line = {"color": "black", "linestyle": "solid"}
+        ax.axhline(threshold, linewidth=1.2, zorder=2, **dc_line)
+        return None
+
+    @staticmethod
+    def check_threshold(specs):
+        """
+        Check the threshold specs. Raise a ValueError if one is not valid.
+
+        :param specs: plot specification dictionary
+        :type specs: dict
+        :return: None
+        :rtype: None
+        """
+        value = specs["threshold"]
+        if isinstance(value, str) and value != "mean":
+            raise ValueError('threshold must be a number, "mean" or None')
+        if specs["threshold_side"] not in ("both", "above", "below"):
+            raise ValueError('threshold_side must be "both", "above" or "below"')
+        step = specs["threshold_step"]
+        if step is not None and not step > 0:
+            raise ValueError("threshold_step must be positive or None")
+        return None
+
+    @staticmethod
+    def get_threshold(data, specs):
+        """
+        Get the value of the threshold set in the specs, after checking them.
+
+        :param data: DataFrame of the series
+        :type data: :class:`pandas.DataFrame`
+        :param specs: plot specification dictionary
+        :type specs: dict
+        :return: the number, the mean of the series if ``"mean"``, or None if off
+        :rtype: float or None
+        """
+        if specs.get("threshold") is None:
+            return None
+        TimeSeries.check_threshold(specs=specs)
+        if specs["threshold"] == "mean":
+            return float(data[specs["yvar"]].mean())
+        return float(specs["threshold"])
+
+    @staticmethod
+    def get_threshold_shades(color, cmap, default_cmap):
+        """
+        Get the colors of the fill of one side of the threshold. A color wins
+        over a color map, which gives one shade.
+
+        :param color: color of the side, or None
+        :type color: str
+        :param cmap: name of the color map of the side, or None
+        :type cmap: str
+        :param default_cmap: color map used if both are None
+        :type default_cmap: str
+        :return: colors of the bands, from the threshold outward
+        :rtype: list
+        """
+        if color is not None:
+            return [color]
+        return [plt.get_cmap(cmap or default_cmap)(0.7)]
+
+    @staticmethod
+    def add_crossings(x, y, levels):
+        """
+        Add the points where a line crosses each level, so fills end exactly
+        there. Segments with a missing end are left as they are.
+
+        :param x: x values of the line
+        :type x: :class:`numpy.ndarray`
+        :param y: y values of the line, with NaN for gaps
+        :type y: :class:`numpy.ndarray`
+        :param levels: levels to cross
+        :type levels: :class:`numpy.ndarray`
+        :return: x and y values with the crossings, in order
+        :rtype: tuple
+        """
+        x = np.asarray(x, dtype=float)
+        y = np.asarray(y, dtype=float)
+        a, b = y[:-1], y[1:]
+        is_valid = np.isfinite(a) & np.isfinite(b) & (a != b)
+        # each point sorts by its position along the line
+        ls_keys, ls_x, ls_y = [np.arange(len(x), dtype=float)], [x], [y]
+        for level in np.unique(levels):
+            with np.errstate(invalid="ignore", divide="ignore"):
+                u = (level - a) / (b - a)
+            is_cross = is_valid & (u > 0) & (u < 1)
+            i = np.flatnonzero(is_cross)
+            ls_keys.append(i + u[i])
+            ls_x.append(x[i] + u[i] * (x[i + 1] - x[i]))
+            ls_y.append(np.full(len(i), level))
+        vct_order = np.argsort(np.concatenate(ls_keys), kind="stable")
+        return np.concatenate(ls_x)[vct_order], np.concatenate(ls_y)[vct_order]
+
+    @staticmethod
+    def plot_threshold_fill(data, ax, specs, threshold):
+        """
+        Fill between the threshold and the series, on the side set by
+        ``threshold_side``. Fills follow the draw style of the line and do not
+        bridge gaps.
+
+        :param data: DataFrame of the series
+        :type data: :class:`pandas.DataFrame`
+        :param ax: axis to plot on
+        :type ax: :class:`matplotlib.axes.Axes`
+        :param specs: plot specification dictionary
+        :type specs: dict
+        :param threshold: value of the threshold
+        :type threshold: float
+        :return: None
+        :rtype: None
+        """
+        x = mdates.date2num(data[specs["xvar"]])
+        y = data[specs["yvar"]].to_numpy(dtype=float)
+        if not np.isfinite(y).any():
+            return None
+        # the corners of steps, so the fill follows them
+        x, y = mpl.cbook.STEP_LOOKUP_MAP[specs["drawstyle"] or "default"](x, y)
+
+        reach = np.nanmax(np.abs(y - threshold))
+        n_bands, width = 1, reach
+        vct_off = np.arange(n_bands + 1) * width
+        xf, yf = TimeSeries.add_crossings(
+            x=x, y=y, levels=np.concatenate([threshold + vct_off, threshold - vct_off])
+        )
+        for sign, side, default_cmap in ((1, "above", "Blues"), (-1, "below", "Reds")):
+            if specs["threshold_side"] not in (side, "both"):
+                continue
+            ls_shades = TimeSeries.get_threshold_shades(
+                color=specs[f"color_{side}"],
+                cmap=specs[f"cmap_{side}"],
+                default_cmap=default_cmap,
+            )
+            vct_d = sign * (yf - threshold)  # distance to the threshold, on this side
+            for k in range(n_bands):
+                vct_top = np.clip(vct_d, k * width, (k + 1) * width)
+                ax.fill_between(
+                    xf,
+                    threshold + sign * k * width,
+                    threshold + sign * vct_top,
+                    where=vct_d >= k * width,
+                    color=ls_shades[k],
+                    linewidth=0,
+                    zorder=0.5,  # below the lines
+                )
+        return None
 
     def _plot_epochs(self, ax, ax_legend, specs):
         """
@@ -2343,7 +2540,8 @@ class TimeSeries(Univar):
             this method (colors, labels, layout, and the contents of
             ``specs`` are all written into
             ``ts_first.view_specs``/``ts_second.view_specs``). If you
-            need the originals preserved, pass copies.
+            need the originals preserved, pass copies. The ``threshold``
+            is set to None, as comparisons have no highlights.
 
         :Example:
 
@@ -2358,6 +2556,7 @@ class TimeSeries(Univar):
 
         specs["layout"] = "mini"
         specs["data_legend"] = True
+        specs["threshold"] = None  # no highlights in comparisons
         specs["alpha_hist"] = 0.75
         specs["alpha_cdf"] = 1.0
 
