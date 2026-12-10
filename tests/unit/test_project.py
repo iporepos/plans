@@ -13,6 +13,8 @@ The test suite verifies that:
 * ``load_project()`` on a folder without a project file creates the file,
   keeps existing files and returns a usable project.
 * ``get_basins()`` lists only basin folders holding a basin map.
+* Catchments are read from ``catchments/`` and ``basins/``; on a duplicate
+  name ``catchments/`` wins, with a warning, and ``get_basins()`` is an alias.
 * ``new_project()`` writes ``project_info.toml`` once; loading never rewrites it.
 * Name and base folder come from the folder location, not from the file.
 * A legacy ``project_info.csv`` loads with a deprecation warning and is not modified.
@@ -162,6 +164,32 @@ class TestLoadProject(unittest.TestCase):
         self.assertEqual(p.alias, "TM")
         self.assertTrue(any(w.category is UserWarning for w in ls))
         self.assertFalse(any(w.category is DeprecationWarning for w in ls))
+
+    def test_catchments_and_basins(self):
+        folder = self.folder_base / "mixed"
+        folder_data = folder / "data"
+        for parent, name in [
+            ("basins", "main"),
+            ("basins", "old"),
+            ("catchments", "main"),
+            ("catchments", "new"),
+        ]:
+            (folder_data / parent / name).mkdir(parents=True)
+            (folder_data / parent / name / "basin.tif").write_bytes(b"")
+
+        with warnings.catch_warnings(record=True) as ls:
+            warnings.simplefilter("always")
+            p = load_project(project_folder=folder)
+            names = p.get_catchments()
+            file_main = p.get_file(title="Basin Area", extras={"basin": "main"})
+            file_old = p.get_file(title="Basin Area", extras={"basin": "old"})
+
+        self.assertEqual(names, ["main", "new", "old"])
+        self.assertEqual(p.get_basins(), names)
+        # duplicate: catchments wins, with a warning
+        self.assertEqual(file_main.parent.parent.name, "catchments")
+        self.assertTrue(any("main" in str(w.message) for w in ls))
+        self.assertEqual(file_old.parent.parent.name, "basins")
 
     def test_toy_project_file(self):
         # read only: loading the toy would add folders inside the package

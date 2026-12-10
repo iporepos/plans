@@ -302,6 +302,7 @@ class Project(FileSys):
             self.folder_topo = str(Path(self.folder_data) / "topo")
             self.folder_soils = str(Path(self.folder_data) / "soils")
             self.folder_basins = str(Path(self.folder_data) / "basins")
+            self.folder_catchments = str(Path(self.folder_data) / "catchments")
             self.folder_climate = str(Path(self.folder_data) / "climate")
             self.folder_lulc = str(Path(self.folder_data) / "lulc")
 
@@ -411,22 +412,72 @@ class Project(FileSys):
         ext = ".csv" if legacy else ".toml"
         return Path(self.folder_data) / f"project_info{ext}"
 
-    def get_basins(self):
+    def _get_catchment_folders(self):
         """
-        Get the names of basin subfolders that hold a basin map.
+        Map catchment names to subfolders holding a catchment map.
+        Reads ``catchments/`` and ``basins/``; ``catchments/`` wins on duplicates.
 
-        :return: sorted list of basin names
+        :return: catchment folders, sorted by name
+        :rtype: dict
+        """
+        file_name = self.get_file_name(title="Basin Area")
+        dc = {}
+        # read basins first so that catchments overwrite
+        for folder_parent in [self.folder_basins, self.folder_catchments]:
+            if not os.path.isdir(folder_parent):
+                continue
+            for name in sorted(os.listdir(folder_parent)):
+                folder = Path(folder_parent) / name
+                # skip stray files and folders without a catchment map
+                if not (folder / file_name).is_file():
+                    continue
+                if name in dc:
+                    warnings.warn(
+                        f"Catchment '{name}' found in '{dc[name]}' and '{folder}'; "
+                        f"using '{folder}'.",
+                        UserWarning,
+                        stacklevel=3,
+                    )
+                dc[name] = folder
+        return dict(sorted(dc.items()))
+
+    def get_catchments(self):
+        """
+        Get the names of catchment subfolders that hold a catchment map,
+        from both ``catchments/`` and ``basins/`` folders.
+
+        :return: sorted list of catchment names
         :rtype: list
         """
-        if not os.path.isdir(self.folder_basins):
-            return []
-        file_name = self.get_file_name(title="Basin Area")
-        ls_basins = []
-        for folder in sorted(os.listdir(self.folder_basins)):
-            # skip stray files and folders without a basin map
-            if os.path.isfile(Path(self.folder_basins) / folder / file_name):
-                ls_basins.append(folder)
-        return ls_basins
+        return list(self._get_catchment_folders())
+
+    def get_basins(self):
+        """
+        Alias of :meth:`get_catchments`.
+
+        :return: sorted list of catchment names
+        :rtype: list
+        """
+        return self.get_catchments()
+
+    def get_catchment_folder(self, name):
+        """
+        Get the folder of a catchment, from ``catchments/`` or ``basins/``.
+
+        :param name: catchment name
+        :type name: str
+        :return: path to the catchment folder
+        :rtype: Path
+        """
+        dc = self._get_catchment_folders()
+        if name in dc:
+            return dc[name]
+        # no map yet: an existing folder, catchments first
+        for folder_parent in [self.folder_catchments, self.folder_basins]:
+            folder = Path(folder_parent) / name
+            if folder.is_dir():
+                return folder
+        return Path(self.folder_basins) / name
 
     def get_scenarios_climate(self):
         # todo docstring
@@ -471,6 +522,9 @@ class Project(FileSys):
 
     def get_folder(self, title, formatter):
         folder = self.files_df.loc[self.files_df["title"] == title, "folder"].values[0]
+        # catchment files may live under catchments/ or basins/
+        if "{basin}" in folder and "basin" in formatter:
+            return str(self.get_catchment_folder(name=formatter["basin"]))
         folder = folder.format(**formatter)
         return folder
 
