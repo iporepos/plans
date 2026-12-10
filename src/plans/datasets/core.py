@@ -1906,7 +1906,7 @@ class TimeSeries(Univar):
         ``n_dates``           ``5``                Number of date ticks, evenly spaced in time. None chooses them automatically.
         ``format_dates``      ``"%Y-%m-%d"``       Format of the date labels.
         ``include_eva``       ``False``            Show the annual maxima and their model. Needs the extreme values analysis.
-        ``threshold``         None                 Threshold of the highlights: a number, or ``"mean"`` for the mean of the series. None is off.
+        ``threshold``         None                 Threshold of the highlights: a number, or ``"mean"`` for the mean of the series. None is off. A number is also drawn on the histogram and CDF, and an automatic ``range`` stretches to show it.
         ``threshold_side``    ``"both"``           Side of the highlights: ``"both"``, ``"above"`` or ``"below"``.
         ``threshold_step``    None                 Not in use. Fills are solid.
         ``color_above``       None                 Color of the fill above the threshold. None is a blue.
@@ -1959,6 +1959,7 @@ class TimeSeries(Univar):
         ax = axes[specs["ax_data"]]
         ax.cla()
 
+        threshold = None
         if specs["layout"] == "epochs":
             # the threshold is ignored here
             self._plot_epochs(ax=ax, ax_legend=axes[1], specs=specs)
@@ -2037,9 +2038,23 @@ class TimeSeries(Univar):
         # ----------------------------------------------
         if specs["layout"] != "epochs":
             n_shared = 2 if specs["include_eva"] and self.eva is not None else 3
-            ylim = ax.get_ylim()
-            for ax_side in axes[1:n_shared]:
-                ax_side.set_ylim(ylim)
+            is_custom = threshold is not None and specs["threshold"] != "mean"
+            low, high = ax.get_ylim()
+            # stretch to a threshold out of the data, unless the range is the user's
+            is_user_range = specs["range"] is not None and (
+                specs["range"] != self.view_specs_base.get("range")
+            )
+            if is_custom and not is_user_range:
+                pad = 0.04 * (high - low)
+                low, high = min(low, threshold - pad), max(high, threshold + pad)
+            for ax_shared in axes[:n_shared]:
+                ax_shared.set_ylim(low, high)
+            if is_custom:
+                TimeSeries.plot_threshold_sides(
+                    axes=axes[1:n_shared],
+                    threshold=threshold,
+                    above_mean=threshold >= self.data[self.varfield].mean(),
+                )
 
         # keep y grid lines off the x ticks
         # ----------------------------------------------
@@ -2096,6 +2111,40 @@ class TimeSeries(Univar):
         else:
             dc_line = {"color": "black", "linestyle": "solid"}
         ax.axhline(threshold, linewidth=1.2, zorder=2, **dc_line)
+        return None
+
+    @staticmethod
+    def plot_threshold_sides(axes, threshold, above_mean, label=True):
+        """
+        Plot a custom threshold on the histogram and the CDF, as a solid black
+        line with the label ``T = value``.
+
+        :param axes: histogram and CDF axes
+        :type axes: list
+        :param threshold: value of the threshold
+        :type threshold: float
+        :param above_mean: place the label above the line, else below
+        :type above_mean: bool
+        :param label: show the label
+        :type label: bool
+        :return: None
+        :rtype: None
+        """
+        # labels away from the mean label, which sits at the right of the histogram
+        for ax, x, ha in zip(axes, (0.97, 0.04), ("right", "left")):
+            ax.axhline(threshold, color="black", linewidth=1.2, zorder=5)
+            if not label:
+                continue
+            ax.annotate(
+                "T = {:g}".format(threshold),
+                xy=(x, threshold),
+                xycoords=ax.get_yaxis_transform(),
+                xytext=(0, 3 if above_mean else -3),
+                textcoords="offset points",
+                ha=ha,
+                va="bottom" if above_mean else "top",
+                **viewer.get_annotation_specs(),
+            )
         return None
 
     @staticmethod

@@ -740,6 +740,49 @@ class TestThreshold(unittest.TestCase):
         self.assertEqual(line_threshold.get_linestyle(), "--")
         self.assertAlmostEqual(line_threshold.get_ydata()[0], ts.data["v"].mean())
 
+    def get_side_axes(self, ts, **specs):
+        ts.view_specs.update(specs, layout="mini")
+        fig = ts.view(show=False, return_fig=True)
+        self.addCleanup(plt.close, fig)
+        return fig.get_axes()
+
+    def get_labels(self, ax):
+        return [t for t in ax.texts if t.get_text().startswith("T =")]
+
+    def test_side_panels(self):
+        ts = self.make(values=np.arange(10.0))
+        # above the mean: label above its line
+        for value, va in [(7, "bottom"), (2, "top")]:
+            with self.subTest(value=value):
+                for ax in self.get_side_axes(ts=ts, threshold=value)[1:]:
+                    line = ax.get_lines()[-1]
+                    self.assertEqual(line.get_color(), "black")
+                    self.assertEqual(line.get_ydata()[0], value)
+                    (text,) = self.get_labels(ax=ax)
+                    self.assertEqual(text.get_text(), "T = {}".format(value))
+                    self.assertEqual(text.get_va(), va)
+        # the mean adds nothing: no lines on the histogram, the curve on the CDF
+        _, ax_hist, ax_cdf = self.get_side_axes(ts=ts, threshold="mean")
+        self.assertEqual(len(ax_hist.get_lines()), 0)
+        self.assertEqual(len(ax_cdf.get_lines()), 1)
+        self.assertEqual(
+            len(self.get_labels(ax=ax_hist) + self.get_labels(ax=ax_cdf)), 0
+        )
+
+    def test_limits_reach_threshold(self):
+        ts = self.make(values=np.arange(10.0))
+        # automatic and None ranges stretch, all panels alike
+        for range_y in [ts.view_specs["range"], None]:
+            with self.subTest(range_y=range_y):
+                axes = self.get_side_axes(ts=ts, threshold=40, range=range_y)
+                for ax in axes:
+                    self.assertEqual(ax.get_ylim(), axes[0].get_ylim())
+                    self.assertGreater(ax.get_ylim()[1], 40)
+        # a range of the user stays
+        axes = self.get_side_axes(ts=ts, threshold=40, range=[0, 10])
+        for ax in axes:
+            self.assertEqual(ax.get_ylim(), (0.0, 10.0))
+
     def test_layouts(self):
         ts = self.make(values=np.array([1.0, 3.0, 1.0]))
         for layout in ["full", "mini", "simple", "simple-shallow", "default"]:
