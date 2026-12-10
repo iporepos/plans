@@ -22,6 +22,8 @@ The test suite verifies that:
 * The ``arma`` model rebuilds series exactly and recovers known parameters.
 * The ``arma`` trend tests recover known slopes, handle gaps, outliers and ties,
   and keep false trends rare under AR(1) memory.
+* The ``indices`` functions split depths into months, recover known fits
+  and blank what is missing.
 
 """
 # IMPORTS
@@ -39,6 +41,7 @@ import warnings
 # =======================================================================
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 # Project-level imports
 # =======================================================================
@@ -52,6 +55,7 @@ from plans.stochastic import (
     curves,
     descriptive,
     frequency,
+    indices,
     metrics,
     normality,
     sampling,
@@ -764,6 +768,128 @@ class TestTrend(unittest.TestCase):
 
     def test_package_top(self):
         self.assertIs(plans.stochastic.get_trend, arma.get_trend)
+
+
+class TestIndices(unittest.TestCase):
+
+    def test_record_ends(self):
+        # daily, with a real gap: the record before it lasts one step
+        dates = pd.to_datetime(["2000-01-01", "2000-01-02", "2000-01-03", "2000-01-10"])
+        _, ends = indices.get_record_ends(dates=dates)
+        self.assertEqual(ends[1], pd.Timestamp("2000-01-03"))
+        self.assertEqual(ends[2], pd.Timestamp("2000-01-04"))
+        self.assertEqual(ends[3], pd.Timestamp("2000-01-11"))
+        # 10-day periods last to the next stamp
+        dates = pd.to_datetime(["2000-01-01", "2000-01-11", "2000-01-21", "2000-02-01"])
+        _, ends = indices.get_record_ends(dates=dates)
+        self.assertEqual(ends[2], pd.Timestamp("2000-02-01"))
+        # month ends cover their calendar month
+        dates = pd.date_range(start="2000-01-31", periods=3, freq="ME")
+        starts, ends = indices.get_record_ends(dates=dates)
+        self.assertEqual(starts[1], pd.Timestamp("2000-02-01"))
+        self.assertEqual(ends[1], pd.Timestamp("2000-03-01"))
+        with self.assertRaises(ValueError):
+            indices.get_record_ends(dates=dates[::-1])
+
+    def test_monthly_totals(self):
+        dates = pd.date_range(start="2000-01-01", end="2000-03-31", freq="D")
+        values = np.ones(len(dates))
+        np.testing.assert_allclose(
+            indices.get_monthly_totals(dates=dates, values=values), [31, 29, 31]
+        )
+        # a missing day blanks the month, unless the coverage allows it
+        values[40] = np.nan
+        monthly = indices.get_monthly_totals(dates=dates, values=values)
+        self.assertTrue(np.isnan(monthly.iloc[1]))
+        monthly = indices.get_monthly_totals(
+            dates=dates, values=values, min_coverage=0.9
+        )
+        self.assertEqual(monthly.iloc[1], 28)
+        # weekly records split by days: Jan 29 to Feb 4 is 3/7 in January
+        dates = pd.date_range(start="2000-01-01", periods=9, freq="7D")
+        monthly = indices.get_monthly_totals(dates=dates, values=np.full(9, 7.0))
+        np.testing.assert_allclose(monthly.iloc[:2], [31, 29])
+        # coarser than monthly
+        dates = pd.date_range(start="2000-01-01", periods=5, freq="YS")
+        with self.assertRaises(ValueError):
+            indices.get_monthly_totals(dates=dates, values=np.ones(5))
+
+    def test_fit_recovers_gamma(self):
+        x = np.random.default_rng(1).gamma(shape=2.0, scale=10.0, size=5000)
+        x[:500] = 0.0
+        fit = indices.fit_index_reference(reference=x, distribution="gamma")
+        self.assertAlmostEqual(fit["p_zero"], 0.1)
+        self.assertAlmostEqual(fit["shape"], 2.0, delta=0.15)
+        self.assertAlmostEqual(fit["dist_scale"], 10.0, delta=1.0)
+        # zeros take the probability of zero, extremes are clipped
+        z = indices.apply_index_fit(x=[0.0, 1e6, np.nan], fit=fit)
+        self.assertAlmostEqual(z[0], stats.norm.ppf(0.1))
+        self.assertEqual(z[1], 5.0)
+        self.assertTrue(np.isnan(z[2]))
+
+    def test_fit_families(self):
+        x = np.random.default_rng(2).lognormal(mean=1.0, sigma=0.5, size=200)
+        for distribution in ["gamma", "lognormal", "pearson3"]:
+            with self.subTest(distribution=distribution):
+                fit = indices.fit_index_reference(
+                    reference=x, distribution=distribution
+                )
+                z = indices.apply_index_fit(x=x, fit=fit, distribution=distribution)
+                # standard normal, roughly
+                self.assertAlmostEqual(np.mean(z), 0.0, delta=0.1)
+                self.assertAlmostEqual(np.std(z), 1.0, delta=0.15)
+        # few distinct values: blank
+        fit = indices.fit_index_reference(reference=[0.0, 1.0, 1.0, 2.0])
+        self.assertTrue(np.isnan(indices.apply_index_fit(x=[1.0], fit=fit)[0]))
+        with self.assertRaises(ValueError):
+            indices.fit_index_reference(reference=x, distribution="weibull")
+
+    def test_standard_index(self):
+        dates = pd.date_range(start="1981-01-01", end="2010-12-31", freq="MS")
+        values = np.random.default_rng(3).gamma(shape=3.0, scale=20.0, size=len(dates))
+        values[100] = np.nan
+        table, params = indices.get_standard_index(
+            dates=dates,
+            values=values,
+            scale=3,
+            normal_period=("1981-01-01", "2000-12-31"),
+        )
+        self.assertListEqual(
+            list(table.columns), ["datetime", "monthly", "accumulated", "index"]
+        )
+        self.assertEqual(len(params), 12)
+        # the first months and the windows over the gap are blank
+        self.assertTrue(table["index"].iloc[:2].isna().all())
+        self.assertTrue(table["index"].iloc[100:103].isna().all())
+        self.assertEqual(table["index"].isna().sum(), 5)
+        np.testing.assert_allclose(table["accumulated"].iloc[2], values[:3].sum())
+        # a stored fit gives the same index
+        table_again, _ = indices.get_standard_index(
+            dates=dates, values=values, scale=3, params=params
+        )
+        np.testing.assert_allclose(table_again["index"], table["index"])
+
+    def test_standard_index_errors(self):
+        dates = pd.date_range(start="2000-01-01", periods=24, freq="MS")
+        for kwargs in [
+            {"values": -np.ones(24)},
+            {"values": np.ones(24), "scale": 0},
+            {"values": np.ones(24), "scale": 1.5},
+            {"values": np.ones(24), "distribution": "weibull"},
+        ]:
+            with self.subTest(kwargs=kwargs):
+                with self.assertRaises(ValueError):
+                    indices.get_standard_index(dates=dates, **kwargs)
+
+    def test_depth_from_discharge(self):
+        dates = pd.date_range(start="2000-01-01", periods=3, freq="D")
+        depth = indices.get_depth_from_discharge(
+            dates=dates, q=[1.0, 2.0, np.nan], area_km2=86.4
+        )
+        np.testing.assert_allclose(depth, [1.0, 2.0, np.nan])
+
+    def test_package_top(self):
+        self.assertIs(plans.stochastic.get_standard_index, indices.get_standard_index)
 
 
 # SCRIPT
