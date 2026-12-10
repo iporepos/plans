@@ -99,7 +99,7 @@
     }
    },
    "source": [
-    "from plans.datasets import DischargeSeries, ETSeries, RainSeries, TemperatureSeries\n",
+    "from plans.datasets import DischargeSeries, AETSeries, RainSeries, TemperatureSeries\n",
     "\n",
     "df_p = RainSeries(name=\"Rain\").generate(start=\"2019-01-01\", end=\"2019-12-31\", freq=\"D\", seed=1)\n",
     "df_p.loc[20:22, \"ppt\"] = np.nan     # small gap (3d)\n",
@@ -115,7 +115,7 @@
     "df_t.loc[100:104, \"tas\"] = np.nan     # small gap (5h)\n",
     "df_t.loc[2000:2071, \"tas\"] = np.nan   # large gap (72h)\n",
     "\n",
-    "df_et = ETSeries(name=\"ET\").generate(start=\"2019-01-01\", end=\"2019-12-31\", freq=\"D\", seed=5)\n",
+    "df_et = AETSeries(name=\"ET\").generate(start=\"2019-01-01\", end=\"2019-12-31\", freq=\"D\", seed=5)\n",
     "df_et.loc[60:69, \"et\"] = np.nan     # medium gap (10d)\n",
     "df_et.loc[300:314, \"et\"] = np.nan   # medium gap (15d), separate from the first\n",
     "\n",

@@ -26,26 +26,26 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../_static/documentation_options.js?v=8d563738"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=f281be69"></script>
-    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'generated/plans.project';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
     <link rel="author" title="About these documents" href="../about.html" />
@@ -451,10 +451,8 @@
 <dt class="sig sig-object py" id="plans.project.new_project">
 <span class="sig-prename descclassname"><span class="pre">plans.project.</span></span><span class="sig-name descname"><span class="pre">new_project</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">specs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/project.html#new_project"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.project.new_project" title="Link to this definition">#</a></dt>
 <dd><p>Create a new Project from a specification dictionary.</p>
-<div class="admonition danger">
-<p class="admonition-title">Danger</p>
-<p>This method overwrites all existing default files.</p>
-</div>
+<p>The project file <code class="docutils literal notranslate"><span class="pre">data/project_info.toml</span></code> is written once from a
+commented template and never rewritten by <code class="docutils literal notranslate"><span class="pre">plans</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>specs</strong> (<em>dict</em>) – <p>Dictionary containing project specifications.</p>
@@ -523,11 +521,12 @@
 </dd>
 </dl>
 <p><strong>Notes</strong></p>
-<div class="admonition warning">
-<p class="admonition-title">Warning</p>
-<p><code class="docutils literal notranslate"><span class="pre">load_project()</span></code> will overwrite the <code class="docutils literal notranslate"><span class="pre">name</span></code> attribute in <code class="docutils literal notranslate"><span class="pre">project_info.csv</span></code>
-file to match current folder name.</p>
-</div>
+<p>The project name and base folder come from the folder location. Other
+attributes are read from <code class="docutils literal notranslate"><span class="pre">data/project_info.toml</span></code>. A legacy
+<code class="docutils literal notranslate"><span class="pre">project_info.csv</span></code> still loads, with a deprecation warning; if both
+files exist, the TOML file wins, with a warning. If neither exists,
+the TOML file is created. Missing default subfolders are added and
+existing files are never modified.</p>
 <p><strong>Examples</strong></p>
 <p>Import <code class="docutils literal notranslate"><span class="pre">plans</span></code></p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">plans</span>
@@ -568,11 +567,14 @@ file to match current folder name.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="plans.project.Project.setup">
 <span class="sig-name descname"><span class="pre">setup</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/project.html#Project.setup"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.project.Project.setup" title="Link to this definition">#</a></dt>
-<dd><p>This method sets up the FileSys structure (default folders and files)</p>
-<div class="admonition danger">
-<p class="admonition-title">Danger</p>
-<p>This method overwrites all existing default files.</p>
-</div>
+<dd><p>Make missing folders and write the project file if no project file exists.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.project.Project.setup_subfolders">
+<span class="sig-name descname"><span class="pre">setup_subfolders</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/project.html#Project.setup_subfolders"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.project.Project.setup_subfolders" title="Link to this definition">#</a></dt>
+<dd><p>Make all missing subfolders. A project with only a <code class="docutils literal notranslate"><span class="pre">basins/</span></code> folder
+keeps that layout and gets no <code class="docutils literal notranslate"><span class="pre">catchments/</span></code> folder.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -588,6 +590,31 @@ file to match current folder name.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>file_data</strong> (<em>str</em>) – file path to data.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.project.Project.load_project_file">
+<span class="sig-name descname"><span class="pre">load_project_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file_input</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/project.html#Project.load_project_file"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.project.Project.load_project_file" title="Link to this definition">#</a></dt>
+<dd><p>Load alias, source and description from a TOML project file.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>file_input</strong> (<em>str</em><em> or </em><em>Path</em>) – path to <code class="docutils literal notranslate"><span class="pre">project_info.toml</span></code></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.project.Project.export_project_file">
+<span class="sig-name descname"><span class="pre">export_project_file</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/project.html#Project.export_project_file"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.project.Project.export_project_file" title="Link to this definition">#</a></dt>
+<dd><p>Write the TOML project file from the commented template.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>path to the written file</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>Path</p>
 </dd>
 </dl>
 </dd></dl>
@@ -616,9 +643,93 @@ file to match current folder name.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="plans.project.Project.get_project_file">
+<span class="sig-name descname"><span class="pre">get_project_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">legacy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/project.html#Project.get_project_file"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.project.Project.get_project_file" title="Link to this definition">#</a></dt>
+<dd><p>Get the path to the project file.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>legacy</strong> (<em>bool</em>) – if True, get the deprecated CSV file instead</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>path to the project file</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Path</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.project.Project._is_basins_layout">
+<span class="sig-name descname"><span class="pre">_is_basins_layout</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/project.html#Project._is_basins_layout"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.project.Project._is_basins_layout" title="Link to this definition">#</a></dt>
+<dd><p>Check if the project uses only the legacy <code class="docutils literal notranslate"><span class="pre">basins/</span></code> folder.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>bool</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.project.Project._get_catchment_folders">
+<span class="sig-name descname"><span class="pre">_get_catchment_folders</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/project.html#Project._get_catchment_folders"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.project.Project._get_catchment_folders" title="Link to this definition">#</a></dt>
+<dd><p>Map catchment names to subfolders holding a catchment map.
+Reads <code class="docutils literal notranslate"><span class="pre">catchments/</span></code> and <code class="docutils literal notranslate"><span class="pre">basins/</span></code>; <code class="docutils literal notranslate"><span class="pre">catchments/</span></code> wins on duplicates.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>catchment folders, sorted by name</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.project.Project.get_catchments">
+<span class="sig-name descname"><span class="pre">get_catchments</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/project.html#Project.get_catchments"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.project.Project.get_catchments" title="Link to this definition">#</a></dt>
+<dd><p>Get the names of catchment subfolders that hold a catchment map,
+from both <code class="docutils literal notranslate"><span class="pre">catchments/</span></code> and <code class="docutils literal notranslate"><span class="pre">basins/</span></code> folders.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>sorted list of catchment names</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>list</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="plans.project.Project.get_basins">
 <span class="sig-name descname"><span class="pre">get_basins</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/project.html#Project.get_basins"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.project.Project.get_basins" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
+<dd><p>Alias of <a class="reference internal" href="#plans.project.Project.get_catchments" title="plans.project.Project.get_catchments"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_catchments()</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>sorted list of catchment names</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>list</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.project.Project.get_catchment_folder">
+<span class="sig-name descname"><span class="pre">get_catchment_folder</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/project.html#Project.get_catchment_folder"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.project.Project.get_catchment_folder" title="Link to this definition">#</a></dt>
+<dd><p>Get the folder of a catchment, from <code class="docutils literal notranslate"><span class="pre">catchments/</span></code> or <code class="docutils literal notranslate"><span class="pre">basins/</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>name</strong> (<em>str</em>) – catchment name</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>path to the catchment folder</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Path</p>
+</dd>
+</dl>
+</dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="plans.project.Project.get_scenarios_climate">
@@ -778,11 +889,19 @@ file to match current folder name.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.project.Project._setup_run_folder"><code class="docutils literal notranslate"><span class="pre">Project._setup_run_folder()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.project.Project.setter"><code class="docutils literal notranslate"><span class="pre">Project.setter()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.project.Project.setup"><code class="docutils literal notranslate"><span class="pre">Project.setup()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.project.Project.setup_subfolders"><code class="docutils literal notranslate"><span class="pre">Project.setup_subfolders()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.project.Project.update"><code class="docutils literal notranslate"><span class="pre">Project.update()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.project.Project.load_data"><code class="docutils literal notranslate"><span class="pre">Project.load_data()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.project.Project.load_project_file"><code class="docutils literal notranslate"><span class="pre">Project.load_project_file()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.project.Project.export_project_file"><code class="docutils literal notranslate"><span class="pre">Project.export_project_file()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.project.Project.make_run_folder"><code class="docutils literal notranslate"><span class="pre">Project.make_run_folder()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.project.Project.get_metadata"><code class="docutils literal notranslate"><span class="pre">Project.get_metadata()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.project.Project.get_project_file"><code class="docutils literal notranslate"><span class="pre">Project.get_project_file()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.project.Project._is_basins_layout"><code class="docutils literal notranslate"><span class="pre">Project._is_basins_layout()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.project.Project._get_catchment_folders"><code class="docutils literal notranslate"><span class="pre">Project._get_catchment_folders()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.project.Project.get_catchments"><code class="docutils literal notranslate"><span class="pre">Project.get_catchments()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.project.Project.get_basins"><code class="docutils literal notranslate"><span class="pre">Project.get_basins()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.project.Project.get_catchment_folder"><code class="docutils literal notranslate"><span class="pre">Project.get_catchment_folder()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.project.Project.get_scenarios_climate"><code class="docutils literal notranslate"><span class="pre">Project.get_scenarios_climate()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.project.Project.get_scenarios_lulc"><code class="docutils literal notranslate"><span class="pre">Project.get_scenarios_lulc()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.project.Project.get_file"><code class="docutils literal notranslate"><span class="pre">Project.get_file()</span></code></a></li>
@@ -830,8 +949,8 @@ file to match current folder name.</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -864,7 +983,7 @@ file to match current folder name.</p>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

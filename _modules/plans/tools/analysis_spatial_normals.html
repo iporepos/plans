@@ -25,26 +25,26 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../../_static/documentation_options.js?v=8d563738"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../../_static/copybutton.js?v=f281be69"></script>
-    <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/plans/tools/analysis_spatial_normals';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
     <link rel="author" title="About these documents" href="../../../about.html" />
@@ -412,7 +412,7 @@
 
 <span class="sd">Self-contained script: copy this single file anywhere and run it with</span>
 <span class="sd">Python 3. It has no dependency on the ``plans.tools.core`` module --</span>
-<span class="sd">all parameters are passed through a single JSON config file.</span>
+<span class="sd">all parameters are passed through a single TOML or JSON config file.</span>
 
 <span class="sd">From a monthly raster time series (e.g., NDVI), this tool builds:</span>
 
@@ -438,7 +438,8 @@
 <span class="sd">Config file</span>
 <span class="sd">-----------</span>
 
-<span class="sd">The ``--config``/``-c`` flag points to a JSON file. Template, ready to</span>
+<span class="sd">The ``--config``/``-c`` flag points to a TOML or JSON file, chosen by</span>
+<span class="sd">the extension (``.toml`` or anything else for JSON). JSON template, ready to</span>
 <span class="sd">copy and paste:</span>
 
 <span class="sd">.. code-block:: json</span>
@@ -530,6 +531,7 @@
 <span class="c1"># ***********************************************************************</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">argparse</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">tomllib</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
@@ -565,23 +567,44 @@
 <span class="p">}</span>
 
 
+<div class="viewcode-block" id="read_config_file">
+<a class="viewcode-back" href="../../../generated/plans.tools.analysis_spatial_normals.html#plans.tools.analysis_spatial_normals.read_config_file">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_config_file</span><span class="p">(</span><span class="n">file_config</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Read a TOML or JSON config file into a dictionary.</span>
+
+<span class="sd">    A ``.toml`` extension is read as TOML; anything else as JSON. TOML</span>
+<span class="sd">    has no null: omit an optional key to take its default.</span>
+
+<span class="sd">    :param file_config: path to the config file.</span>
+<span class="sd">    :type file_config: str or pathlib.Path</span>
+<span class="sd">    :return: raw configuration dictionary.</span>
+<span class="sd">    :rtype: dict</span>
+<span class="sd">    """</span>
+    <span class="n">file_config</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">file_config</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">file_config</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">".toml"</span><span class="p">:</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">file_config</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">tomllib</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">file_config</span><span class="o">.</span><span class="n">read_text</span><span class="p">())</span></div>
+
+
+
 <div class="viewcode-block" id="load_config">
 <a class="viewcode-back" href="../../../generated/plans.tools.analysis_spatial_normals.html#plans.tools.analysis_spatial_normals.load_config">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">load_config</span><span class="p">(</span><span class="n">file_config</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Load, validate and fill defaults for the JSON config file.</span>
+<span class="w">    </span><span class="sd">"""Load, validate and fill defaults for the TOML or JSON config file.</span>
 
 <span class="sd">    Checks that every key in :data:`REQUIRED` is present and of the</span>
 <span class="sd">    right type, then fills in defaults for any missing key in</span>
 <span class="sd">    :data:`OPTIONAL` and type-checks those that were provided.</span>
 
-<span class="sd">    :param file_config: path to the JSON config file.</span>
+<span class="sd">    :param file_config: path to the TOML or JSON config file.</span>
 <span class="sd">    :type file_config: str or pathlib.Path</span>
 <span class="sd">    :return: validated configuration dictionary, defaults included.</span>
 <span class="sd">    :rtype: dict</span>
 <span class="sd">    :raises ValueError: if a required field is missing, or any field</span>
 <span class="sd">        has the wrong type.</span>
 <span class="sd">    """</span>
-    <span class="n">cfg</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">file_config</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">())</span>
+    <span class="n">cfg</span> <span class="o">=</span> <span class="n">read_config_file</span><span class="p">(</span><span class="n">file_config</span><span class="o">=</span><span class="n">file_config</span><span class="p">)</span>
 
     <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">REQUIRED</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">cfg</span><span class="p">]</span>
     <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
@@ -2070,7 +2093,7 @@
 <span class="sd">    """</span>
     <span class="n">parser</span> <span class="o">=</span> <span class="n">argparse</span><span class="o">.</span><span class="n">ArgumentParser</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="vm">__doc__</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
     <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
-        <span class="s2">"--config"</span><span class="p">,</span> <span class="s2">"-c"</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="s2">"Path to the JSON config file"</span>
+        <span class="s2">"--config"</span><span class="p">,</span> <span class="s2">"-c"</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">help</span><span class="o">=</span><span class="s2">"Path to the TOML or JSON config file"</span>
     <span class="p">)</span>
     <span class="k">return</span> <span class="n">parser</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span></div>
 
@@ -2136,8 +2159,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -2170,7 +2193,7 @@
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

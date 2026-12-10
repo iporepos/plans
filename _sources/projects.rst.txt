@@ -51,13 +51,19 @@ A project is divided into two main parts:
 Mandatory folders (``data/`` and ``outputs/``) are created automatically when a project is setup.
 Users may add extra folders and files, but the standardized structure must be preserved.
 
+The project file ``data/project_info.toml`` holds the alias, source and description of the
+project. It is written once from a commented template when the project is created and ``plans``
+never rewrites it, so users may edit it freely. The project name and base folder are not stored,
+since they always follow the location of the project folder. Older projects with a
+``project_info.csv`` file still load, with a deprecation warning, until ``plans`` 2.0.
+
 The project tree of looks like this:
 
 .. code-block:: bash
 
    {project}/
         ├── data/
-        │     ├── project_info.csv
+        │     ├── project_info.toml
         │     ├── parameters_info.csv
         │     │
         │     ├── basins/
@@ -141,6 +147,12 @@ Basin Subfolder
 The ``basins/`` folder defines the units of simulation within the project.
 Each basin is represented by a **boolean footprint raster** that marks which
 raster cells belong to that catchment within the global spatial extent of the project.
+The footprint is binary: cells inside take the value 1 and cells outside take 0. Any
+other value is treated as outside when the footprint masks another map.
+
+New projects name this folder ``catchments/``. Projects that use ``basins/`` keep working
+and are never renamed; if both folders exist, ``plans`` reads them as one list, and a
+catchment found in both is taken from ``catchments/``, with a warning.
 
 .. admonition:: Main basin standard subfolder
   :class: important
@@ -242,7 +254,7 @@ Example of a project structure with extra folders
         │     ├── myproject.gpkg               # GIS layers and projects
         │     │
         │     │ # ------ required data
-        │     ├── project_info.csv
+        │     ├── project_info.toml
         │     ├── parameters_info.csv
         │     │
         │     │ # ------ non-required folders

@@ -25,26 +25,26 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../../_static/documentation_options.js?v=8d563738"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../../_static/copybutton.js?v=f281be69"></script>
-    <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/plans/datasets/core';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
     <link rel="author" title="About these documents" href="../../../about.html" />
@@ -3211,6 +3211,208 @@
         <span class="n">params</span><span class="p">[</span><span class="s2">"origin"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
         <span class="n">params</span><span class="p">[</span><span class="s2">"freq"</span><span class="p">]</span> <span class="o">=</span> <span class="n">freq</span>
         <span class="k">return</span> <span class="n">params</span></div>
+
+
+    <span class="c1"># Trend and anomaly methods</span>
+    <span class="c1"># -------------------------------------------------------------------</span>
+<div class="viewcode-block" id="TimeSeries._get_window">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeries._get_window">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_window</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the valid records between two dates (both included), sorted by date.</span>
+<span class="sd">        """</span>
+        <span class="n">df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">dropna</span><span class="p">(</span><span class="n">subset</span><span class="o">=</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">varfield</span><span class="p">])</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="n">by</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">start</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="p">(</span><span class="n">start</span><span class="p">)]</span>
+        <span class="k">if</span> <span class="n">end</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="p">(</span><span class="n">end</span><span class="p">)]</span>
+        <span class="k">return</span> <span class="n">df</span></div>
+
+
+<div class="viewcode-block" id="TimeSeries._get_year_step">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeries._get_year_step">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_year_step</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the step of a yearly (or coarser) series and its whole number of years.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">dtres</span> <span class="o">!=</span> <span class="s2">"year"</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"Steps must be yearly (or coarser). "</span>
+                <span class="s2">"Aggregate first, e.g. with scale_up(freq='YS')"</span>
+            <span class="p">)</span>
+        <span class="n">deltas</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">]</span><span class="o">.</span><span class="n">sort_values</span><span class="p">()</span><span class="o">.</span><span class="n">diff</span><span class="p">()</span><span class="o">.</span><span class="n">dropna</span><span class="p">()</span>
+        <span class="c1"># a single record counts as one year</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">deltas</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">Timedelta</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="n">YEAR_DAYS</span><span class="p">),</span> <span class="mi">1</span>
+        <span class="n">step</span> <span class="o">=</span> <span class="n">deltas</span><span class="o">.</span><span class="n">mode</span><span class="p">()</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">n_years</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">((</span><span class="n">step</span><span class="o">.</span><span class="n">total_seconds</span><span class="p">()</span> <span class="o">/</span> <span class="mi">86400</span><span class="p">)</span> <span class="o">/</span> <span class="n">YEAR_DAYS</span><span class="p">)))</span>
+        <span class="k">return</span> <span class="n">step</span><span class="p">,</span> <span class="n">n_years</span></div>
+
+
+<div class="viewcode-block" id="TimeSeries._get_year_grid">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeries._get_year_grid">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_year_grid</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">df</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Place yearly (or coarser) records on a regular grid, with NaN for gaps.</span>
+
+<span class="sd">        :param df: valid records, sorted by date</span>
+<span class="sd">        :type df: :class:`pandas.DataFrame`</span>
+<span class="sd">        :return: values on the grid and years per step</span>
+<span class="sd">        :rtype: tuple</span>
+<span class="sd">        """</span>
+        <span class="n">step</span><span class="p">,</span> <span class="n">n_years</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_year_step</span><span class="p">()</span>
+        <span class="n">dates</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">]</span>
+        <span class="c1"># leap days drift much less than half a step over centuries</span>
+        <span class="n">positions</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">((</span><span class="n">dates</span> <span class="o">-</span> <span class="n">dates</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">/</span> <span class="n">step</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span><span class="o">.</span><span class="n">values</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">positions</span><span class="p">))</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">positions</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Timestamps are not regular. Two records share a step"</span><span class="p">)</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="n">positions</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">fill_value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+        <span class="n">x</span><span class="p">[</span><span class="n">positions</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">varfield</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
+        <span class="k">return</span> <span class="n">x</span><span class="p">,</span> <span class="n">n_years</span></div>
+
+
+<div class="viewcode-block" id="TimeSeries.get_coverage">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeries.get_coverage">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_coverage</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">edge_years</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Count the valid records of a yearly (or coarser) series in a window.</span>
+
+<span class="sd">        :param start: first date of the window</span>
+<span class="sd">        :type start: str or :class:`pandas.Timestamp`</span>
+<span class="sd">        :param end: last date of the window, included</span>
+<span class="sd">        :type end: str or :class:`pandas.Timestamp`</span>
+<span class="sd">        :param edge_years: [optional] years at each end of the window for the</span>
+<span class="sd">            ``n_head`` and ``n_tail`` counts. None skips them.</span>
+<span class="sd">        :type edge_years: int</span>
+<span class="sd">        :return: coverage. Keys: n, n_expected, fraction, n_head, n_tail</span>
+<span class="sd">        :rtype: dict</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"There is no data"</span><span class="p">)</span>
+        <span class="n">start</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="p">(</span><span class="n">start</span><span class="p">),</span> <span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="p">(</span><span class="n">end</span><span class="p">)</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">n_years</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_year_step</span><span class="p">()</span>
+        <span class="n">df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_window</span><span class="p">(</span><span class="n">start</span><span class="o">=</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="n">end</span><span class="p">)</span>
+        <span class="n">span_years</span> <span class="o">=</span> <span class="p">((</span><span class="n">end</span> <span class="o">-</span> <span class="n">start</span><span class="p">)</span><span class="o">.</span><span class="n">total_seconds</span><span class="p">()</span> <span class="o">/</span> <span class="mi">86400</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">YEAR_DAYS</span>
+        <span class="n">n_expected</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">span_years</span> <span class="o">/</span> <span class="n">n_years</span><span class="p">)))</span>
+        <span class="n">dc_coverage</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"n"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">),</span>
+            <span class="s2">"n_expected"</span><span class="p">:</span> <span class="n">n_expected</span><span class="p">,</span>
+            <span class="s2">"fraction"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span> <span class="o">/</span> <span class="n">n_expected</span><span class="p">,</span>
+            <span class="s2">"n_head"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="s2">"n_tail"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="p">}</span>
+        <span class="k">if</span> <span class="n">edge_years</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">dates</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">]</span>
+            <span class="n">dc_coverage</span><span class="p">[</span><span class="s2">"n_head"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">a</span><span class="o">=</span><span class="n">dates</span> <span class="o">&lt;</span> <span class="n">start</span> <span class="o">+</span> <span class="n">pd</span><span class="o">.</span><span class="n">DateOffset</span><span class="p">(</span><span class="n">years</span><span class="o">=</span><span class="n">edge_years</span><span class="p">))</span>
+            <span class="p">)</span>
+            <span class="n">dc_coverage</span><span class="p">[</span><span class="s2">"n_tail"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">a</span><span class="o">=</span><span class="n">dates</span> <span class="o">&gt;</span> <span class="n">end</span> <span class="o">-</span> <span class="n">pd</span><span class="o">.</span><span class="n">DateOffset</span><span class="p">(</span><span class="n">years</span><span class="o">=</span><span class="n">edge_years</span><span class="p">))</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">dc_coverage</span></div>
+
+
+<div class="viewcode-block" id="TimeSeries.get_trend">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeries.get_trend">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_trend</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">clevel</span><span class="o">=</span><span class="mf">0.95</span><span class="p">,</span> <span class="n">correct</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the trend of the series: Theil-Sen slope with a Mann-Kendall test,</span>
+<span class="sd">        corrected for AR(1) memory. See :func:`plans.stochastic.arma.get_trend`.</span>
+
+<span class="sd">        Steps must be yearly or coarser, with gaps allowed. Aggregate sub-yearly</span>
+<span class="sd">        series first, e.g. with :meth:`scale_up`. Hydrological years come from</span>
+<span class="sd">        anchored frequencies such as ``YS-OCT``.</span>
+
+<span class="sd">        :param start: [optional] first date of the window. Default is the first record.</span>
+<span class="sd">        :type start: str or :class:`pandas.Timestamp`</span>
+<span class="sd">        :param end: [optional] last date of the window. Default is the last record.</span>
+<span class="sd">        :type end: str or :class:`pandas.Timestamp`</span>
+<span class="sd">        :param clevel: confidence level of the test and of the slope bounds</span>
+<span class="sd">        :type clevel: float</span>
+<span class="sd">        :param correct: set True to correct the test for AR(1) memory</span>
+<span class="sd">        :type correct: bool</span>
+<span class="sd">        :return: results of :func:`plans.stochastic.arma.get_trend`, with slopes per</span>
+<span class="sd">            year, plus the ``first`` and ``last`` dates of the valid records.</span>
+<span class="sd">            ``start`` is the trend value at ``first``.</span>
+<span class="sd">        :rtype: dict</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"There is no data"</span><span class="p">)</span>
+        <span class="n">df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_window</span><span class="p">(</span><span class="n">start</span><span class="o">=</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="n">end</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">3</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"The window must have at least 3 valid records"</span><span class="p">)</span>
+        <span class="n">x</span><span class="p">,</span> <span class="n">n_years</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_year_grid</span><span class="p">(</span><span class="n">df</span><span class="o">=</span><span class="n">df</span><span class="p">)</span>
+
+        <span class="n">dc_trend</span> <span class="o">=</span> <span class="n">_arma</span><span class="o">.</span><span class="n">get_trend</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="p">,</span> <span class="n">clevel</span><span class="o">=</span><span class="n">clevel</span><span class="p">,</span> <span class="n">correct</span><span class="o">=</span><span class="n">correct</span><span class="p">)</span>
+        <span class="c1"># per step to per year</span>
+        <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"slope"</span><span class="p">,</span> <span class="s2">"slope_low"</span><span class="p">,</span> <span class="s2">"slope_high"</span><span class="p">,</span> <span class="s2">"slope_ols"</span><span class="p">]:</span>
+            <span class="n">dc_trend</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">dc_trend</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">/</span> <span class="n">n_years</span>
+        <span class="n">dc_trend</span><span class="p">[</span><span class="s2">"first"</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">dc_trend</span><span class="p">[</span><span class="s2">"last"</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">dc_trend</span></div>
+
+
+<div class="viewcode-block" id="TimeSeries.get_normal">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeries.get_normal">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_normal</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the climatological normal over a reference normal period.</span>
+
+<span class="sd">        :param start: [optional] first date of the reference normal period.</span>
+<span class="sd">            Default is the first record.</span>
+<span class="sd">        :type start: str or :class:`pandas.Timestamp`</span>
+<span class="sd">        :param end: [optional] last date of the reference normal period.</span>
+<span class="sd">            Default is the last record.</span>
+<span class="sd">        :type end: str or :class:`pandas.Timestamp`</span>
+<span class="sd">        :return: statistics of the period. Keys: mean, sd (sample), n, start, end</span>
+<span class="sd">        :rtype: dict</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"There is no data"</span><span class="p">)</span>
+        <span class="n">df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_window</span><span class="p">(</span><span class="n">start</span><span class="o">=</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="n">end</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"The reference normal period needs at least 2 valid records"</span>
+            <span class="p">)</span>
+        <span class="n">v</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">varfield</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"mean"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">a</span><span class="o">=</span><span class="n">v</span><span class="p">)),</span>
+            <span class="s2">"sd"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">a</span><span class="o">=</span><span class="n">v</span><span class="p">,</span> <span class="n">ddof</span><span class="o">=</span><span class="mi">1</span><span class="p">)),</span>
+            <span class="s2">"n"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">v</span><span class="p">),</span>
+            <span class="s2">"start"</span><span class="p">:</span> <span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+            <span class="s2">"end"</span><span class="p">:</span> <span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span>
+        <span class="p">}</span></div>
+
+
+<div class="viewcode-block" id="TimeSeries.get_anomaly">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeries.get_anomaly">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_anomaly</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the anomalies of the series relative to the normal of a reference</span>
+<span class="sd">        normal period. See :meth:`get_normal`.</span>
+
+<span class="sd">        The normal is a single value, so sub-yearly series keep their cycle in the</span>
+<span class="sd">        anomalies. Aggregate them first if that is not wanted.</span>
+
+<span class="sd">        :param start: [optional] first date of the reference normal period.</span>
+<span class="sd">            Default is the first record.</span>
+<span class="sd">        :type start: str or :class:`pandas.Timestamp`</span>
+<span class="sd">        :param end: [optional] last date of the reference normal period.</span>
+<span class="sd">            Default is the last record.</span>
+<span class="sd">        :type end: str or :class:`pandas.Timestamp`</span>
+<span class="sd">        :return: all records, with the columns ``anomaly`` (value minus mean),</span>
+<span class="sd">            ``anomaly_rel`` (anomaly over mean, NaN when the mean is not positive)</span>
+<span class="sd">            and ``zscore`` (anomaly over the standard deviation)</span>
+<span class="sd">        :rtype: :class:`pandas.DataFrame`</span>
+<span class="sd">        """</span>
+        <span class="n">dc_normal</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_normal</span><span class="p">(</span><span class="n">start</span><span class="o">=</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="n">end</span><span class="p">)</span>
+        <span class="n">mean</span><span class="p">,</span> <span class="n">sd</span> <span class="o">=</span> <span class="n">dc_normal</span><span class="p">[</span><span class="s2">"mean"</span><span class="p">],</span> <span class="n">dc_normal</span><span class="p">[</span><span class="s2">"sd"</span><span class="p">]</span>
+        <span class="n">df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">[[</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">varfield</span><span class="p">]]</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="n">by</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">)</span>
+        <span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">df</span><span class="p">[</span><span class="s2">"anomaly"</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">varfield</span><span class="p">]</span> <span class="o">-</span> <span class="n">mean</span>
+        <span class="n">df</span><span class="p">[</span><span class="s2">"anomaly_rel"</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">"anomaly"</span><span class="p">]</span> <span class="o">/</span> <span class="n">mean</span> <span class="k">if</span> <span class="n">mean</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+        <span class="n">df</span><span class="p">[</span><span class="s2">"zscore"</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">"anomaly"</span><span class="p">]</span> <span class="o">/</span> <span class="n">sd</span> <span class="k">if</span> <span class="n">sd</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+        <span class="k">return</span> <span class="n">df</span></div>
 </div>
 
 
@@ -4998,6 +5200,121 @@
         <span class="k">return</span> <span class="kc">None</span></div>
 
 
+    <span class="c1"># Trend methods</span>
+    <span class="c1"># -------------------------------------------------------------------</span>
+<div class="viewcode-block" id="TimeSeriesCluster.get_coverage">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeriesCluster.get_coverage">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_coverage</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">min_fraction</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">edge_years</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">edge_min</span><span class="o">=</span><span class="kc">None</span>
+    <span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the coverage of every series in a window and whether it passes.</span>
+
+<span class="sd">        A series passes with at least ``min_fraction`` of the expected records and,</span>
+<span class="sd">        if ``edge_years`` is given, at least ``edge_min`` records in the first and</span>
+<span class="sd">        in the last ``edge_years`` of the window. The edge rule keeps short records</span>
+<span class="sd">        at one end of the window from passing as trends of the whole window.</span>
+<span class="sd">        See :meth:`TimeSeries.get_coverage`.</span>
+
+<span class="sd">        :param start: first date of the window</span>
+<span class="sd">        :type start: str or :class:`pandas.Timestamp`</span>
+<span class="sd">        :param end: last date of the window, included</span>
+<span class="sd">        :type end: str or :class:`pandas.Timestamp`</span>
+<span class="sd">        :param min_fraction: minimum fraction of the expected records</span>
+<span class="sd">        :type min_fraction: float</span>
+<span class="sd">        :param edge_years: [optional] years at each end of the window</span>
+<span class="sd">        :type edge_years: int</span>
+<span class="sd">        :param edge_min: [optional] minimum records in each end. Requires ``edge_years``.</span>
+<span class="sd">        :type edge_min: int</span>
+<span class="sd">        :return: coverage by series name, with the column ``passed``</span>
+<span class="sd">        :rtype: :class:`pandas.DataFrame`</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">edge_years</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span> <span class="o">!=</span> <span class="p">(</span><span class="n">edge_min</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"edge_years and edge_min must be given together"</span><span class="p">)</span>
+        <span class="n">ls_rows</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">catalog</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">field_name</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">:</span>
+            <span class="n">dc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">collection</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">get_coverage</span><span class="p">(</span>
+                <span class="n">start</span><span class="o">=</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="n">end</span><span class="p">,</span> <span class="n">edge_years</span><span class="o">=</span><span class="n">edge_years</span>
+            <span class="p">)</span>
+            <span class="n">ls_rows</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="bp">self</span><span class="o">.</span><span class="n">field_name</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span> <span class="o">**</span><span class="n">dc</span><span class="p">})</span>
+        <span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">ls_rows</span><span class="p">)</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">field_name</span><span class="p">)</span>
+        <span class="n">df</span><span class="p">[</span><span class="s2">"passed"</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">"fraction"</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="n">min_fraction</span>
+        <span class="k">if</span> <span class="n">edge_years</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">df</span><span class="p">[</span><span class="s2">"passed"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">df</span><span class="p">[</span><span class="s2">"passed"</span><span class="p">]</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"n_head"</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="n">edge_min</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"n_tail"</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="n">edge_min</span><span class="p">)</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">df</span></div>
+
+
+<div class="viewcode-block" id="TimeSeriesCluster.get_trends">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeriesCluster.get_trends">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_trends</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">clevel</span><span class="o">=</span><span class="mf">0.95</span><span class="p">,</span> <span class="n">correct</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the trend of every series, with site coordinates.</span>
+<span class="sd">        See :meth:`TimeSeries.get_trend`.</span>
+
+<span class="sd">        :param start: [optional] first date of the window</span>
+<span class="sd">        :type start: str or :class:`pandas.Timestamp`</span>
+<span class="sd">        :param end: [optional] last date of the window</span>
+<span class="sd">        :type end: str or :class:`pandas.Timestamp`</span>
+<span class="sd">        :param clevel: confidence level of the test and of the slope bounds</span>
+<span class="sd">        :type clevel: float</span>
+<span class="sd">        :param correct: set True to correct the test for AR(1) memory</span>
+<span class="sd">        :type correct: bool</span>
+<span class="sd">        :param names: [optional] names of the series to use, e.g. those that passed</span>
+<span class="sd">            :meth:`get_coverage`. Default is all series.</span>
+<span class="sd">        :type names: list</span>
+<span class="sd">        :return: one row per series, with ``x``, ``y`` and the trend results</span>
+<span class="sd">        :rtype: :class:`pandas.DataFrame`</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">names</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">names</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">catalog</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">field_name</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
+        <span class="n">ls_rows</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
+            <span class="n">ts</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">collection</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+            <span class="n">dc</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">get_trend</span><span class="p">(</span><span class="n">start</span><span class="o">=</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="n">end</span><span class="p">,</span> <span class="n">clevel</span><span class="o">=</span><span class="n">clevel</span><span class="p">,</span> <span class="n">correct</span><span class="o">=</span><span class="n">correct</span><span class="p">)</span>
+            <span class="n">ls_rows</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="bp">self</span><span class="o">.</span><span class="n">field_name</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span> <span class="s2">"x"</span><span class="p">:</span> <span class="n">ts</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">:</span> <span class="n">ts</span><span class="o">.</span><span class="n">y</span><span class="p">,</span> <span class="o">**</span><span class="n">dc</span><span class="p">})</span>
+        <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">ls_rows</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="TimeSeriesCluster.get_trend_map">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeriesCluster.get_trend_map">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_trend_map</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">trends</span><span class="p">,</span> <span class="n">field</span><span class="o">=</span><span class="s2">"slope"</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">crs</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get a map of trends, centered on zero with a diverging color map.</span>
+
+<span class="sd">        :param trends: trends from :meth:`get_trends`</span>
+<span class="sd">        :type trends: :class:`pandas.DataFrame`</span>
+<span class="sd">        :param field: column of the trends to map</span>
+<span class="sd">        :type field: str</span>
+<span class="sd">        :param scale: factor of the values, e.g. 10 for slopes per decade</span>
+<span class="sd">        :type scale: float</span>
+<span class="sd">        :param crs: coordinate reference system of ``x`` and ``y``</span>
+<span class="sd">        :type crs: str</span>
+<span class="sd">        :return: map of the trends, in the order of ``trends`` (rows with NaN dropped)</span>
+<span class="sd">        :rtype: :class:`plans.datasets.analyst.GeoUnivar`</span>
+<span class="sd">        """</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">geopandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gpd</span>
+
+        <span class="n">gdf</span> <span class="o">=</span> <span class="n">gpd</span><span class="o">.</span><span class="n">GeoDataFrame</span><span class="p">(</span>
+            <span class="n">data</span><span class="o">=</span><span class="p">{</span><span class="n">field</span><span class="p">:</span> <span class="n">trends</span><span class="p">[</span><span class="n">field</span><span class="p">]</span><span class="o">.</span><span class="n">values</span> <span class="o">*</span> <span class="n">scale</span><span class="p">},</span>
+            <span class="n">geometry</span><span class="o">=</span><span class="n">gpd</span><span class="o">.</span><span class="n">points_from_xy</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">trends</span><span class="p">[</span><span class="s2">"x"</span><span class="p">],</span> <span class="n">y</span><span class="o">=</span><span class="n">trends</span><span class="p">[</span><span class="s2">"y"</span><span class="p">]),</span>
+            <span class="n">crs</span><span class="o">=</span><span class="n">crs</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">gv</span> <span class="o">=</span> <span class="n">GeoUnivar</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">_trend"</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">varalias</span><span class="si">}</span><span class="s2">T"</span><span class="p">)</span>
+        <span class="n">gv</span><span class="o">.</span><span class="n">varname</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">varname</span><span class="si">}</span><span class="s2"> trend"</span>
+        <span class="n">gv</span><span class="o">.</span><span class="n">varalias</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">varalias</span><span class="si">}</span><span class="s2">T"</span>
+        <span class="n">gv</span><span class="o">.</span><span class="n">set_data</span><span class="p">(</span><span class="n">input_df</span><span class="o">=</span><span class="n">gdf</span><span class="p">,</span> <span class="n">input_varfield</span><span class="o">=</span><span class="n">field</span><span class="p">)</span>
+
+        <span class="c1"># symmetric range, so zero is the center of the colors</span>
+        <span class="n">v_max</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">gv</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">gv</span><span class="o">.</span><span class="n">varfield</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">))</span>
+        <span class="n">gv</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"range"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="o">-</span><span class="n">v_max</span><span class="p">,</span> <span class="n">v_max</span><span class="p">)</span>
+        <span class="n">gv</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"cmap"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"RdBu"</span>
+        <span class="c1"># classes would be spread over the data, not the range</span>
+        <span class="n">gv</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"scheme_cmap"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"continuous"</span>
+        <span class="k">return</span> <span class="n">gv</span></div>
+
+
     <span class="c1"># View internal methods</span>
     <span class="c1"># -------------------------------------------------------------------</span>
 <div class="viewcode-block" id="TimeSeriesCluster._set_view_specs">
@@ -5943,7 +6260,7 @@
             <span class="s2">"crs"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
             <span class="s2">"transform"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
         <span class="p">}</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">cmap</span> <span class="o">=</span> <span class="s2">"jet"</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">cmap</span> <span class="o">=</span> <span class="s2">"viridis"</span>
         <span class="c1"># extra</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">datetime</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># "2020-01-01"</span>
 
@@ -6509,6 +6826,25 @@
         <span class="k">return</span> <span class="kc">None</span></div>
 
 
+<div class="viewcode-block" id="Raster.get_cell_area">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.Raster.get_cell_area">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_cell_area</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the area of one cell, in square meters for metric or geographic CRS.</span>
+
+<span class="sd">        Geographic grids use an approximation of 111111 m per degree, which</span>
+<span class="sd">        ignores the shrinking of longitude degrees away from the equator.</span>
+
+<span class="sd">        :return: cell area</span>
+<span class="sd">        :rtype: float</span>
+<span class="sd">        """</span>
+        <span class="n">cell_size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cellsize</span>
+        <span class="n">crs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">raster_metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"crs"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">crs</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">crs</span><span class="p">,</span> <span class="s2">"is_geographic"</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+            <span class="n">cell_size</span> <span class="o">=</span> <span class="n">cell_size</span> <span class="o">*</span> <span class="mi">111111</span>
+        <span class="k">return</span> <span class="n">cell_size</span><span class="o">**</span><span class="mi">2</span></div>
+
+
 <div class="viewcode-block" id="Raster.load_image">
 <a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.Raster.load_image">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">load_image</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file_input</span><span class="p">,</span> <span class="n">xxl</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
@@ -6885,12 +7221,13 @@
 <span class="sd">        replacing values outside the AOI with the NODATA value.</span>
 
 <span class="sd">        **Notes**</span>
-<span class="sd">        The function replaces values outside the AOI (where grid_aoi is 0) with the NODATA value.</span>
+<span class="sd">        The AOI is a binary pseudo-boolean map: 1 is inside, any other value</span>
+<span class="sd">        (including masked cells) is outside and replaced with the NODATA value.</span>
 <span class="sd">        If NODATA value is not set, no replacement is performed.</span>
 <span class="sd">        If inplace is True, the main grid is modified. If False, a backup of the grid is created before modification.</span>
 <span class="sd">        This function is useful for focusing analysis or visualization on a specific area within the raster map.</span>
 
-<span class="sd">        :param grid_aoi: Map of AOI (masked array or pseudo-boolean). Expected to have the same grid shape as the raster.</span>
+<span class="sd">        :param grid_aoi: Binary AOI map (1 inside, 0 outside), as masked array or pseudo-boolean. Expected to have the same grid shape as the raster.</span>
 <span class="sd">        :type grid_aoi: :class:`numpy.ndarray`</span>
 <span class="sd">        :param inplace: If True, overwrite the main grid with the masked values.</span>
 <span class="sd">            If False, create a backup and modify a copy of the grid. Default is False.</span>
@@ -6904,8 +7241,8 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="c1"># ensure fill on masked values</span>
             <span class="n">grid_aoi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ma</span><span class="o">.</span><span class="n">filled</span><span class="p">(</span><span class="n">grid_aoi</span><span class="p">,</span> <span class="n">fill_value</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-            <span class="c1"># replace</span>
-            <span class="n">grd_mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">grid_aoi</span> <span class="o">==</span> <span class="mi">0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">nodatavalue</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">)</span>
+            <span class="c1"># replace: only 1 is inside</span>
+            <span class="n">grd_mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">grid_aoi</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">nodatavalue</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">)</span>
 
             <span class="k">if</span> <span class="n">inplace</span><span class="p">:</span>
                 <span class="k">pass</span>
@@ -7544,10 +7881,7 @@
             <span class="k">return</span> <span class="kc">None</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="c1"># get unit area in meters</span>
-            <span class="n">_cell_size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cellsize</span>
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">raster_metadata</span><span class="p">[</span><span class="s2">"crs"</span><span class="p">]</span><span class="o">.</span><span class="n">linear_units</span> <span class="o">==</span> <span class="s2">"degree"</span><span class="p">:</span>
-                <span class="n">_cell_size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cellsize</span> <span class="o">*</span> <span class="mi">111111</span>  <span class="c1"># convert degrees to meters</span>
-            <span class="n">_n_unit_area</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">square</span><span class="p">(</span><span class="n">_cell_size</span><span class="p">)</span>
+            <span class="n">_n_unit_area</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_cell_area</span><span class="p">()</span>
             <span class="c1"># get aux dataframe</span>
             <span class="n">df_aux</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">table</span><span class="p">[</span>
                 <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">field_id</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">field_name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">field_alias</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">field_color</span><span class="p">]</span>
@@ -9851,8 +10185,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -9885,7 +10219,7 @@
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

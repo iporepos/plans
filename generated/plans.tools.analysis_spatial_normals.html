@@ -26,26 +26,26 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../_static/documentation_options.js?v=8d563738"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=f281be69"></script>
-    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'generated/plans.tools.analysis_spatial_normals';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
     <link rel="author" title="About these documents" href="../about.html" />
@@ -428,7 +428,7 @@
 <p><code class="docutils literal notranslate"><span class="pre">analysis_spatial_normals</span></code> – standalone PLANS tool.</p>
 <p>Self-contained script: copy this single file anywhere and run it with
 Python 3. It has no dependency on the <code class="docutils literal notranslate"><span class="pre">plans.tools.core</span></code> module –
-all parameters are passed through a single JSON config file.</p>
+all parameters are passed through a single TOML or JSON config file.</p>
 <p>From a monthly raster time series (e.g., NDVI), this tool builds:</p>
 <ol class="arabic simple">
 <li><p>Annual aggregations (one or more statistics per year).</p></li>
@@ -450,7 +450,8 @@ The only third-party dependencies are <code class="docutils literal notranslate"
 </section>
 <section id="config-file">
 <h2>Config file<a class="headerlink" href="#config-file" title="Link to this heading">#</a></h2>
-<p>The <code class="docutils literal notranslate"><span class="pre">--config</span></code>/<code class="docutils literal notranslate"><span class="pre">-c</span></code> flag points to a JSON file. Template, ready to
+<p>The <code class="docutils literal notranslate"><span class="pre">--config</span></code>/<code class="docutils literal notranslate"><span class="pre">-c</span></code> flag points to a TOML or JSON file, chosen by
+the extension (<code class="docutils literal notranslate"><span class="pre">.toml</span></code> or anything else for JSON). JSON template, ready to
 copy and paste:</p>
 <div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
 <span class="w">  </span><span class="nt">"input"</span><span class="p">:</span><span class="w"> </span><span class="s2">"data/ndvi_monthly"</span><span class="p">,</span>
@@ -568,7 +569,7 @@ by <a class="reference internal" href="#plans.tools.analysis_spatial_normals.pro
 <td><p>Create a simple console + file logger.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#plans.tools.analysis_spatial_normals.load_config" title="plans.tools.analysis_spatial_normals.load_config"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_config</span></code></a>(file_config)</p></td>
-<td><p>Load, validate and fill defaults for the JSON config file.</p></td>
+<td><p>Load, validate and fill defaults for the TOML or JSON config file.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#plans.tools.analysis_spatial_normals.load_data" title="plans.tools.analysis_spatial_normals.load_data"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_data</span></code></a>(cfg, logger)</p></td>
 <td><p>Scan and validate the monthly raster time series described by <code class="docutils literal notranslate"><span class="pre">cfg</span></code>.</p></td>
@@ -582,7 +583,10 @@ by <a class="reference internal" href="#plans.tools.analysis_spatial_normals.pro
 <tr class="row-even"><td><p><a class="reference internal" href="#plans.tools.analysis_spatial_normals.process_data" title="plans.tools.analysis_spatial_normals.process_data"><code class="xref py py-obj docutils literal notranslate"><span class="pre">process_data</span></code></a>(loaded, cfg, logger)</p></td>
 <td><p>Run annual aggregation, climatological normals, and anomalies.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#plans.tools.analysis_spatial_normals.validate_grid_consistency" title="plans.tools.analysis_spatial_normals.validate_grid_consistency"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_grid_consistency</span></code></a>(paths, logger)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#plans.tools.analysis_spatial_normals.read_config_file" title="plans.tools.analysis_spatial_normals.read_config_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_config_file</span></code></a>(file_config)</p></td>
+<td><p>Read a TOML or JSON config file into a dictionary.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#plans.tools.analysis_spatial_normals.validate_grid_consistency" title="plans.tools.analysis_spatial_normals.validate_grid_consistency"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_grid_consistency</span></code></a>(paths, logger)</p></td>
 <td><p>Check that a set of rasters share the same grid.</p></td>
 </tr>
 </tbody>
@@ -600,15 +604,34 @@ by <a class="reference internal" href="#plans.tools.analysis_spatial_normals.pro
 </section>
 </section>
 <dl class="py function">
+<dt class="sig sig-object py" id="plans.tools.analysis_spatial_normals.read_config_file">
+<span class="sig-prename descclassname"><span class="pre">plans.tools.analysis_spatial_normals.</span></span><span class="sig-name descname"><span class="pre">read_config_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file_config</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/tools/analysis_spatial_normals.html#read_config_file"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.tools.analysis_spatial_normals.read_config_file" title="Link to this definition">#</a></dt>
+<dd><p>Read a TOML or JSON config file into a dictionary.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">.toml</span></code> extension is read as TOML; anything else as JSON. TOML
+has no null: omit an optional key to take its default.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>file_config</strong> (<em>str</em><em> or </em><em>pathlib.Path</em>) – path to the config file.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>raw configuration dictionary.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="plans.tools.analysis_spatial_normals.load_config">
 <span class="sig-prename descclassname"><span class="pre">plans.tools.analysis_spatial_normals.</span></span><span class="sig-name descname"><span class="pre">load_config</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file_config</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/tools/analysis_spatial_normals.html#load_config"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.tools.analysis_spatial_normals.load_config" title="Link to this definition">#</a></dt>
-<dd><p>Load, validate and fill defaults for the JSON config file.</p>
+<dd><p>Load, validate and fill defaults for the TOML or JSON config file.</p>
 <p>Checks that every key in <code class="xref py py-data docutils literal notranslate"><span class="pre">REQUIRED</span></code> is present and of the
 right type, then fills in defaults for any missing key in
 <code class="xref py py-data docutils literal notranslate"><span class="pre">OPTIONAL</span></code> and type-checks those that were provided.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>file_config</strong> (<em>str</em><em> or </em><em>pathlib.Path</em>) – path to the JSON config file.</p>
+<dd class="field-odd"><p><strong>file_config</strong> (<em>str</em><em> or </em><em>pathlib.Path</em>) – path to the TOML or JSON config file.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>validated configuration dictionary, defaults included.</p>
@@ -1522,6 +1545,7 @@ else is passed through unchanged.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#optional-fields">Optional fields</a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.tools.analysis_spatial_normals.read_config_file"><code class="docutils literal notranslate"><span class="pre">read_config_file()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.tools.analysis_spatial_normals.load_config"><code class="docutils literal notranslate"><span class="pre">load_config()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.tools.analysis_spatial_normals.get_logger"><code class="docutils literal notranslate"><span class="pre">get_logger()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.tools.analysis_spatial_normals.MonthlyRaster"><code class="docutils literal notranslate"><span class="pre">MonthlyRaster</span></code></a><ul class="nav section-nav flex-column">
@@ -1603,8 +1627,8 @@ else is passed through unchanged.</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1637,7 +1661,7 @@ else is passed through unchanged.</p>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

@@ -26,26 +26,26 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../_static/documentation_options.js?v=8d563738"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=f281be69"></script>
-    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
     <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'generated/plans.datasets.core';</script>
@@ -1895,6 +1895,134 @@ without gaps. Use <a class="reference internal" href="#plans.datasets.core.TimeS
 </dl>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.core.TimeSeries._get_window">
+<span class="sig-name descname"><span class="pre">_get_window</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">start</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">end</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/core.html#TimeSeries._get_window"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.core.TimeSeries._get_window" title="Link to this definition">#</a></dt>
+<dd><p>Get the valid records between two dates (both included), sorted by date.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.core.TimeSeries._get_year_step">
+<span class="sig-name descname"><span class="pre">_get_year_step</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/core.html#TimeSeries._get_year_step"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.core.TimeSeries._get_year_step" title="Link to this definition">#</a></dt>
+<dd><p>Get the step of a yearly (or coarser) series and its whole number of years.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.core.TimeSeries._get_year_grid">
+<span class="sig-name descname"><span class="pre">_get_year_grid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/core.html#TimeSeries._get_year_grid"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.core.TimeSeries._get_year_grid" title="Link to this definition">#</a></dt>
+<dd><p>Place yearly (or coarser) records on a regular grid, with NaN for gaps.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>df</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">pandas.DataFrame</span></code>) – valid records, sorted by date</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>values on the grid and years per step</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>tuple</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.core.TimeSeries.get_coverage">
+<span class="sig-name descname"><span class="pre">get_coverage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">start</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">end</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">edge_years</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/core.html#TimeSeries.get_coverage"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.core.TimeSeries.get_coverage" title="Link to this definition">#</a></dt>
+<dd><p>Count the valid records of a yearly (or coarser) series in a window.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>start</strong> (str or <code class="xref py py-class docutils literal notranslate"><span class="pre">pandas.Timestamp</span></code>) – first date of the window</p></li>
+<li><p><strong>end</strong> (str or <code class="xref py py-class docutils literal notranslate"><span class="pre">pandas.Timestamp</span></code>) – last date of the window, included</p></li>
+<li><p><strong>edge_years</strong> (<em>int</em>) – [optional] years at each end of the window for the
+<code class="docutils literal notranslate"><span class="pre">n_head</span></code> and <code class="docutils literal notranslate"><span class="pre">n_tail</span></code> counts. None skips them.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>coverage. Keys: n, n_expected, fraction, n_head, n_tail</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.core.TimeSeries.get_trend">
+<span class="sig-name descname"><span class="pre">get_trend</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">start</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">end</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clevel</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.95</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">correct</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/core.html#TimeSeries.get_trend"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.core.TimeSeries.get_trend" title="Link to this definition">#</a></dt>
+<dd><p>Get the trend of the series: Theil-Sen slope with a Mann-Kendall test,
+corrected for AR(1) memory. See <a class="reference internal" href="plans.stochastic.arma.html#plans.stochastic.arma.get_trend" title="plans.stochastic.arma.get_trend"><code class="xref py py-func docutils literal notranslate"><span class="pre">plans.stochastic.arma.get_trend()</span></code></a>.</p>
+<p>Steps must be yearly or coarser, with gaps allowed. Aggregate sub-yearly
+series first, e.g. with <a class="reference internal" href="#plans.datasets.core.TimeSeries.scale_up" title="plans.datasets.core.TimeSeries.scale_up"><code class="xref py py-meth docutils literal notranslate"><span class="pre">scale_up()</span></code></a>. Hydrological years come from
+anchored frequencies such as <code class="docutils literal notranslate"><span class="pre">YS-OCT</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>start</strong> (str or <code class="xref py py-class docutils literal notranslate"><span class="pre">pandas.Timestamp</span></code>) – [optional] first date of the window. Default is the first record.</p></li>
+<li><p><strong>end</strong> (str or <code class="xref py py-class docutils literal notranslate"><span class="pre">pandas.Timestamp</span></code>) – [optional] last date of the window. Default is the last record.</p></li>
+<li><p><strong>clevel</strong> (<em>float</em>) – confidence level of the test and of the slope bounds</p></li>
+<li><p><strong>correct</strong> (<em>bool</em>) – set True to correct the test for AR(1) memory</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>results of <a class="reference internal" href="plans.stochastic.arma.html#plans.stochastic.arma.get_trend" title="plans.stochastic.arma.get_trend"><code class="xref py py-func docutils literal notranslate"><span class="pre">plans.stochastic.arma.get_trend()</span></code></a>, with slopes per
+year, plus the <code class="docutils literal notranslate"><span class="pre">first</span></code> and <code class="docutils literal notranslate"><span class="pre">last</span></code> dates of the valid records.
+<code class="docutils literal notranslate"><span class="pre">start</span></code> is the trend value at <code class="docutils literal notranslate"><span class="pre">first</span></code>.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.core.TimeSeries.get_normal">
+<span class="sig-name descname"><span class="pre">get_normal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">start</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">end</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/core.html#TimeSeries.get_normal"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.core.TimeSeries.get_normal" title="Link to this definition">#</a></dt>
+<dd><p>Get the climatological normal over a reference normal period.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>start</strong> (str or <code class="xref py py-class docutils literal notranslate"><span class="pre">pandas.Timestamp</span></code>) – [optional] first date of the reference normal period.
+Default is the first record.</p></li>
+<li><p><strong>end</strong> (str or <code class="xref py py-class docutils literal notranslate"><span class="pre">pandas.Timestamp</span></code>) – [optional] last date of the reference normal period.
+Default is the last record.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>statistics of the period. Keys: mean, sd (sample), n, start, end</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.core.TimeSeries.get_anomaly">
+<span class="sig-name descname"><span class="pre">get_anomaly</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">start</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">end</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/core.html#TimeSeries.get_anomaly"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.core.TimeSeries.get_anomaly" title="Link to this definition">#</a></dt>
+<dd><p>Get the anomalies of the series relative to the normal of a reference
+normal period. See <a class="reference internal" href="#plans.datasets.core.TimeSeries.get_normal" title="plans.datasets.core.TimeSeries.get_normal"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_normal()</span></code></a>.</p>
+<p>The normal is a single value, so sub-yearly series keep their cycle in the
+anomalies. Aggregate them first if that is not wanted.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>start</strong> (str or <code class="xref py py-class docutils literal notranslate"><span class="pre">pandas.Timestamp</span></code>) – [optional] first date of the reference normal period.
+Default is the first record.</p></li>
+<li><p><strong>end</strong> (str or <code class="xref py py-class docutils literal notranslate"><span class="pre">pandas.Timestamp</span></code>) – [optional] last date of the reference normal period.
+Default is the last record.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>all records, with the columns <code class="docutils literal notranslate"><span class="pre">anomaly</span></code> (value minus mean),
+<code class="docutils literal notranslate"><span class="pre">anomaly_rel</span></code> (anomaly over mean, NaN when the mean is not positive)
+and <code class="docutils literal notranslate"><span class="pre">zscore</span></code> (anomaly over the standard deviation)</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">pandas.DataFrame</span></code></p>
+</dd>
+</dl>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
@@ -2729,6 +2857,81 @@ Pairs with less overlap are set to NaN.</p></li>
 (e.g., temperature at different elevations) will bias the filling.</p></li>
 <li><p>All fillings use the original data, so filled values do not cascade.</p></li>
 </ul>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.core.TimeSeriesCluster.get_coverage">
+<span class="sig-name descname"><span class="pre">get_coverage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">start</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">end</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">edge_years</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">edge_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/core.html#TimeSeriesCluster.get_coverage"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.core.TimeSeriesCluster.get_coverage" title="Link to this definition">#</a></dt>
+<dd><p>Get the coverage of every series in a window and whether it passes.</p>
+<p>A series passes with at least <code class="docutils literal notranslate"><span class="pre">min_fraction</span></code> of the expected records and,
+if <code class="docutils literal notranslate"><span class="pre">edge_years</span></code> is given, at least <code class="docutils literal notranslate"><span class="pre">edge_min</span></code> records in the first and
+in the last <code class="docutils literal notranslate"><span class="pre">edge_years</span></code> of the window. The edge rule keeps short records
+at one end of the window from passing as trends of the whole window.
+See <a class="reference internal" href="#plans.datasets.core.TimeSeries.get_coverage" title="plans.datasets.core.TimeSeries.get_coverage"><code class="xref py py-meth docutils literal notranslate"><span class="pre">TimeSeries.get_coverage()</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>start</strong> (str or <code class="xref py py-class docutils literal notranslate"><span class="pre">pandas.Timestamp</span></code>) – first date of the window</p></li>
+<li><p><strong>end</strong> (str or <code class="xref py py-class docutils literal notranslate"><span class="pre">pandas.Timestamp</span></code>) – last date of the window, included</p></li>
+<li><p><strong>min_fraction</strong> (<em>float</em>) – minimum fraction of the expected records</p></li>
+<li><p><strong>edge_years</strong> (<em>int</em>) – [optional] years at each end of the window</p></li>
+<li><p><strong>edge_min</strong> (<em>int</em>) – [optional] minimum records in each end. Requires <code class="docutils literal notranslate"><span class="pre">edge_years</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>coverage by series name, with the column <code class="docutils literal notranslate"><span class="pre">passed</span></code></p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">pandas.DataFrame</span></code></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.core.TimeSeriesCluster.get_trends">
+<span class="sig-name descname"><span class="pre">get_trends</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">start</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">end</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clevel</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.95</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">correct</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">names</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/core.html#TimeSeriesCluster.get_trends"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.core.TimeSeriesCluster.get_trends" title="Link to this definition">#</a></dt>
+<dd><p>Get the trend of every series, with site coordinates.
+See <a class="reference internal" href="#plans.datasets.core.TimeSeries.get_trend" title="plans.datasets.core.TimeSeries.get_trend"><code class="xref py py-meth docutils literal notranslate"><span class="pre">TimeSeries.get_trend()</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>start</strong> (str or <code class="xref py py-class docutils literal notranslate"><span class="pre">pandas.Timestamp</span></code>) – [optional] first date of the window</p></li>
+<li><p><strong>end</strong> (str or <code class="xref py py-class docutils literal notranslate"><span class="pre">pandas.Timestamp</span></code>) – [optional] last date of the window</p></li>
+<li><p><strong>clevel</strong> (<em>float</em>) – confidence level of the test and of the slope bounds</p></li>
+<li><p><strong>correct</strong> (<em>bool</em>) – set True to correct the test for AR(1) memory</p></li>
+<li><p><strong>names</strong> (<em>list</em>) – [optional] names of the series to use, e.g. those that passed
+<a class="reference internal" href="#plans.datasets.core.TimeSeriesCluster.get_coverage" title="plans.datasets.core.TimeSeriesCluster.get_coverage"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_coverage()</span></code></a>. Default is all series.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>one row per series, with <code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code> and the trend results</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">pandas.DataFrame</span></code></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.core.TimeSeriesCluster.get_trend_map">
+<span class="sig-name descname"><span class="pre">get_trend_map</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">trends</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">field</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'slope'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">crs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/core.html#TimeSeriesCluster.get_trend_map"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.core.TimeSeriesCluster.get_trend_map" title="Link to this definition">#</a></dt>
+<dd><p>Get a map of trends, centered on zero with a diverging color map.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>trends</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">pandas.DataFrame</span></code>) – trends from <a class="reference internal" href="#plans.datasets.core.TimeSeriesCluster.get_trends" title="plans.datasets.core.TimeSeriesCluster.get_trends"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_trends()</span></code></a></p></li>
+<li><p><strong>field</strong> (<em>str</em>) – column of the trends to map</p></li>
+<li><p><strong>scale</strong> (<em>float</em>) – factor of the values, e.g. 10 for slopes per decade</p></li>
+<li><p><strong>crs</strong> (<em>str</em>) – coordinate reference system of <code class="docutils literal notranslate"><span class="pre">x</span></code> and <code class="docutils literal notranslate"><span class="pre">y</span></code></p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>map of the trends, in the order of <code class="docutils literal notranslate"><span class="pre">trends</span></code> (rows with NaN dropped)</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="plans.datasets.analyst.html#plans.datasets.analyst.GeoUnivar" title="plans.datasets.analyst.GeoUnivar"><code class="xref py py-class docutils literal notranslate"><span class="pre">plans.datasets.analyst.GeoUnivar</span></code></a></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
@@ -4233,6 +4436,22 @@ The metadata should include information such as the number of columns, number of
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.core.Raster.get_cell_area">
+<span class="sig-name descname"><span class="pre">get_cell_area</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/core.html#Raster.get_cell_area"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.core.Raster.get_cell_area" title="Link to this definition">#</a></dt>
+<dd><p>Get the area of one cell, in square meters for metric or geographic CRS.</p>
+<p>Geographic grids use an approximation of 111111 m per degree, which
+ignores the shrinking of longitude degrees away from the equator.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>cell area</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="plans.datasets.core.Raster.load_image">
 <span class="sig-name descname"><span class="pre">load_image</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file_input</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">xxl</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/core.html#Raster.load_image"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.core.Raster.load_image" title="Link to this definition">#</a></dt>
 <dd><p>Load data from an image ‘.tif’ raster files.</p>
@@ -4456,14 +4675,15 @@ The metadata should include information such as the number of columns, number of
 This function applies an AOI (area of interest) mask to the raster map,
 replacing values outside the AOI with the NODATA value.</p>
 <p><strong>Notes</strong>
-The function replaces values outside the AOI (where grid_aoi is 0) with the NODATA value.
+The AOI is a binary pseudo-boolean map: 1 is inside, any other value
+(including masked cells) is outside and replaced with the NODATA value.
 If NODATA value is not set, no replacement is performed.
 If inplace is True, the main grid is modified. If False, a backup of the grid is created before modification.
 This function is useful for focusing analysis or visualization on a specific area within the raster map.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>grid_aoi</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code>) – Map of AOI (masked array or pseudo-boolean). Expected to have the same grid shape as the raster.</p></li>
+<li><p><strong>grid_aoi</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code>) – Binary AOI map (1 inside, 0 outside), as masked array or pseudo-boolean. Expected to have the same grid shape as the raster.</p></li>
 <li><p><strong>inplace</strong> (<em>bool</em>) – If True, overwrite the main grid with the masked values.
 If False, create a backup and modify a copy of the grid. Default is False.</p></li>
 </ul>
@@ -6042,6 +6262,13 @@ returns a dictionary with metadata keys and values.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.TimeSeries._move_params"><code class="docutils literal notranslate"><span class="pre">TimeSeries._move_params()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.TimeSeries.decompose"><code class="docutils literal notranslate"><span class="pre">TimeSeries.decompose()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.TimeSeries.fit"><code class="docutils literal notranslate"><span class="pre">TimeSeries.fit()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.TimeSeries._get_window"><code class="docutils literal notranslate"><span class="pre">TimeSeries._get_window()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.TimeSeries._get_year_step"><code class="docutils literal notranslate"><span class="pre">TimeSeries._get_year_step()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.TimeSeries._get_year_grid"><code class="docutils literal notranslate"><span class="pre">TimeSeries._get_year_grid()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.TimeSeries.get_coverage"><code class="docutils literal notranslate"><span class="pre">TimeSeries.get_coverage()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.TimeSeries.get_trend"><code class="docutils literal notranslate"><span class="pre">TimeSeries.get_trend()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.TimeSeries.get_normal"><code class="docutils literal notranslate"><span class="pre">TimeSeries.get_normal()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.TimeSeries.get_anomaly"><code class="docutils literal notranslate"><span class="pre">TimeSeries.get_anomaly()</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.TimeSeriesCollection"><code class="docutils literal notranslate"><span class="pre">TimeSeriesCollection</span></code></a><ul class="nav section-nav flex-column">
@@ -6083,6 +6310,9 @@ returns a dictionary with metadata keys and values.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.TimeSeriesCluster.get_correlation"><code class="docutils literal notranslate"><span class="pre">TimeSeriesCluster.get_correlation()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.TimeSeriesCluster.get_weights_by_name"><code class="docutils literal notranslate"><span class="pre">TimeSeriesCluster.get_weights_by_name()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.TimeSeriesCluster.regionalize"><code class="docutils literal notranslate"><span class="pre">TimeSeriesCluster.regionalize()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.TimeSeriesCluster.get_coverage"><code class="docutils literal notranslate"><span class="pre">TimeSeriesCluster.get_coverage()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.TimeSeriesCluster.get_trends"><code class="docutils literal notranslate"><span class="pre">TimeSeriesCluster.get_trends()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.TimeSeriesCluster.get_trend_map"><code class="docutils literal notranslate"><span class="pre">TimeSeriesCluster.get_trend_map()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.TimeSeriesCluster._set_view_specs"><code class="docutils literal notranslate"><span class="pre">TimeSeriesCluster._set_view_specs()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.TimeSeriesCluster._build_axes"><code class="docutils literal notranslate"><span class="pre">TimeSeriesCluster._build_axes()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.TimeSeriesCluster._plot"><code class="docutils literal notranslate"><span class="pre">TimeSeriesCluster._plot()</span></code></a></li>
@@ -6150,6 +6380,7 @@ returns a dictionary with metadata keys and values.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.Raster.set_raster_metadata"><code class="docutils literal notranslate"><span class="pre">Raster.set_raster_metadata()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.Raster.load_data"><code class="docutils literal notranslate"><span class="pre">Raster.load_data()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.Raster.load_metadata"><code class="docutils literal notranslate"><span class="pre">Raster.load_metadata()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.Raster.get_cell_area"><code class="docutils literal notranslate"><span class="pre">Raster.get_cell_area()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.Raster.load_image"><code class="docutils literal notranslate"><span class="pre">Raster.load_image()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.Raster.load_tif"><code class="docutils literal notranslate"><span class="pre">Raster.load_tif()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.core.Raster.load_tif_metadata"><code class="docutils literal notranslate"><span class="pre">Raster.load_tif_metadata()</span></code></a></li>
@@ -6305,8 +6536,8 @@ returns a dictionary with metadata keys and values.</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -6339,7 +6570,7 @@ returns a dictionary with metadata keys and values.</p>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

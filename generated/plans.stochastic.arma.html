@@ -26,26 +26,26 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../_static/documentation_options.js?v=8d563738"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=f281be69"></script>
-    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
     <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'generated/plans.stochastic.arma';</script>
@@ -442,6 +442,9 @@ remainder driven by Gaussian shocks. For steps <span class="math notranslate noh
 <p>Three operations link observed data, parameters and synthetic data:
 <a class="reference internal" href="#plans.stochastic.arma.fit_params" title="plans.stochastic.arma.fit_params"><code class="xref py py-func docutils literal notranslate"><span class="pre">fit_params()</span></code></a> goes from data to parameters, <a class="reference internal" href="#plans.stochastic.arma.decompose" title="plans.stochastic.arma.decompose"><code class="xref py py-func docutils literal notranslate"><span class="pre">decompose()</span></code></a> splits data into
 components given the parameters, and <a class="reference internal" href="#plans.stochastic.arma.build" title="plans.stochastic.arma.build"><code class="xref py py-func docutils literal notranslate"><span class="pre">build()</span></code></a> makes a series from parameters.</p>
+<p>Trend tests take the same view of a series: <a class="reference internal" href="#plans.stochastic.arma.get_trend" title="plans.stochastic.arma.get_trend"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_trend()</span></code></a> estimates the slope
+with Theil-Sen and tests it with Mann-Kendall, with the variance corrected for the
+AR(1) memory. They work on a regular grid where gaps are NaN, so slopes are per step.</p>
 <p class="rubric">Functions</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
@@ -475,8 +478,20 @@ components given the parameters, and <a class="reference internal" href="#plans.
 <tr class="row-even"><td><p><a class="reference internal" href="#plans.stochastic.arma.get_floor" title="plans.stochastic.arma.get_floor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_floor</span></code></a>(params, n)</p></td>
 <td><p>Get the lowest value of trend plus cycle, <span class="math notranslate nohighlight">\(\min_t (T_t + C_t)\)</span>.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#plans.stochastic.arma.get_phi" title="plans.stochastic.arma.get_phi"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_phi</span></code></a>(x[, method])</p></td>
+<td><p>Get the AR(1) memory of a series, after removing its mean.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#plans.stochastic.arma.get_trend" title="plans.stochastic.arma.get_trend"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_trend</span></code></a>(x[, clevel, correct])</p></td>
+<td><p>Get the trend of a series: Theil-Sen slope, Mann-Kendall test and OLS slope.</p></td>
+</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#plans.stochastic.arma.make_params" title="plans.stochastic.arma.make_params"><code class="xref py py-obj docutils literal notranslate"><span class="pre">make_params</span></code></a>(period[, start, average, slope, ...])</p></td>
 <td><p>Make the parameters from what is known, converting to the stored form.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#plans.stochastic.arma.mann_kendall" title="plans.stochastic.arma.mann_kendall"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mann_kendall</span></code></a>(x[, phi])</p></td>
+<td><p>Test a series for a monotonic trend with Mann-Kendall.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#plans.stochastic.arma.sen_slope" title="plans.stochastic.arma.sen_slope"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sen_slope</span></code></a>(x[, clevel])</p></td>
+<td><p>Get the Theil-Sen slope, the median of the slopes between all pairs of values.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#plans.stochastic.arma.shape_mean" title="plans.stochastic.arma.shape_mean"><code class="xref py py-obj docutils literal notranslate"><span class="pre">shape_mean</span></code></a>(power)</p></td>
 <td><p>Get the average of the shape over a cycle.</p></td>
@@ -750,6 +765,158 @@ they could be, and <code class="docutils literal notranslate"><span class="pre">
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="plans.stochastic.arma.get_phi">
+<span class="sig-prename descclassname"><span class="pre">plans.stochastic.arma.</span></span><span class="sig-name descname"><span class="pre">get_phi</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'regression'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/stochastic/arma.html#get_phi"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.stochastic.arma.get_phi" title="Link to this definition">#</a></dt>
+<dd><p>Get the AR(1) memory of a series, after removing its mean.</p>
+<p>Only pairs of consecutive steps with both values present count in the
+numerator, so gaps (NaN) are allowed. Two estimators:</p>
+<div class="math notranslate nohighlight">
+\[\hat{\varphi}_{\text{regression}} = \frac{\sum_t R_{t-1} R_t}{\sum_t R_{t-1}^2},
+\qquad
+\hat{\varphi}_{\text{acf}} = \frac{\sum_t R_{t-1} R_t}{\sum_{\text{all}} R_t^2}\]</div>
+<p><code class="docutils literal notranslate"><span class="pre">regression</span></code> is the one of <a class="reference internal" href="#plans.stochastic.arma.fit_params" title="plans.stochastic.arma.fit_params"><code class="xref py py-func docutils literal notranslate"><span class="pre">fit_params()</span></code></a>. It can exceed 1 when gaps
+or jumps leave few pairs. <code class="docutils literal notranslate"><span class="pre">acf</span></code> is the usual lag-1 autocorrelation, always
+inside [-1, 1] and slightly lower, as used by trend tests.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Both are biased low on short series, roughly by <span class="math notranslate nohighlight">\((1 + 4\varphi)/n\)</span>.</p>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>x</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code>) – series, with NaN for gaps</p></li>
+<li><p><strong>method</strong> (<em>str</em>) – estimator, <code class="docutils literal notranslate"><span class="pre">regression</span></code> or <code class="docutils literal notranslate"><span class="pre">acf</span></code></p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>memory. It is 0 when there are no valid pairs.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="plans.stochastic.arma.sen_slope">
+<span class="sig-prename descclassname"><span class="pre">plans.stochastic.arma.</span></span><span class="sig-name descname"><span class="pre">sen_slope</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clevel</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.95</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/stochastic/arma.html#sen_slope"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.stochastic.arma.sen_slope" title="Link to this definition">#</a></dt>
+<dd><p>Get the Theil-Sen slope, the median of the slopes between all pairs of values.</p>
+<div class="math notranslate nohighlight">
+\[\hat{a} = \mathrm{median}_{i &lt; j} \frac{x_j - x_i}{j - i},
+\qquad \hat{b} = \mathrm{median}(x) - \hat{a} \, \mathrm{median}(t)\]</div>
+<p>Steps with NaN are skipped, so the slope is per step of the grid.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>x</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code>) – series, with NaN for gaps</p></li>
+<li><p><strong>clevel</strong> (<em>float</em>) – confidence level of the slope bounds</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>slope and its bounds. Keys: start, slope, slope_low, slope_high</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-icon"><svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-book" viewBox="0 0 16 16" aria-hidden="true"><path d="M0 1.75A.75.75 0 0 1 .75 1h4.253c1.227 0 2.317.59 3 1.501A3.743 3.743 0 0 1 11.006 1h4.245a.75.75 0 0 1 .75.75v10.5a.75.75 0 0 1-.75.75h-4.507a2.25 2.25 0 0 0-1.591.659l-.622.621a.75.75 0 0 1-1.06 0l-.622-.621A2.25 2.25 0 0 0 5.258 13H.75a.75.75 0 0 1-.75-.75Zm7.251 10.324.004-5.073-.002-2.253A2.25 2.25 0 0 0 5.003 2.5H1.5v9h3.757a3.75 3.75 0 0 1 1.994.574ZM8.755 4.75l-.004 7.322a3.752 3.752 0 0 1 1.992-.572H14.5v-9h-3.495a2.25 2.25 0 0 0-2.25 2.25Z"></path></svg></span><span class="sd-summary-text">References</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">Theil, H. (1950). A rank-invariant method of linear and polynomial regression
+analysis. <em>Proceedings of the Royal Netherlands Academy of Sciences</em> 53: 386-392.</p>
+<p class="sd-card-text">Sen, P. K. (1968). Estimates of the regression coefficient based on Kendall’s tau.
+<em>Journal of the American Statistical Association</em> 63(324): 1379-1389.
+<a class="reference external" href="https://doi.org/10.1080/01621459.1968.10480934">https://doi.org/10.1080/01621459.1968.10480934</a></p>
+</div>
+</details></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="plans.stochastic.arma.mann_kendall">
+<span class="sig-prename descclassname"><span class="pre">plans.stochastic.arma.</span></span><span class="sig-name descname"><span class="pre">mann_kendall</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">phi</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/stochastic/arma.html#mann_kendall"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.stochastic.arma.mann_kendall" title="Link to this definition">#</a></dt>
+<dd><p>Test a series for a monotonic trend with Mann-Kendall.</p>
+<p>The statistic counts pairs that go up minus pairs that go down. Its variance
+is corrected for ties and, when <code class="docutils literal notranslate"><span class="pre">phi</span></code> is given, inflated for AR(1) memory
+(see <a class="reference internal" href="#plans.stochastic.arma.get_trend" title="plans.stochastic.arma.get_trend"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_trend()</span></code></a>). The p-value is two-sided, from the normal approximation.</p>
+<div class="math notranslate nohighlight">
+\[S = \sum_{i &lt; j} \mathrm{sgn}(x_j - x_i),
+\qquad z = \frac{S - \mathrm{sgn}(S)}{\sqrt{\mathrm{Var}(S)}}\]</div>
+<div class="math notranslate nohighlight">
+\[\mathrm{Var}(S) = \frac{n^*}{n} \cdot \frac{n(n-1)(2n+5)
+- \sum_g u_g (u_g - 1)(2 u_g + 5)}{18}\]</div>
+<p>where <span class="math notranslate nohighlight">\(u_g\)</span> is the size of each group of tied values and <span class="math notranslate nohighlight">\(n / n^*\)</span>
+is the memory factor.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>The normal approximation is rough below about 10 values. Steps with NaN
+are skipped, and the memory factor counts only the valid values.</p>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>x</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code>) – series, with NaN for gaps</p></li>
+<li><p><strong>phi</strong> (<em>float</em><em> or </em><em>None</em>) – AR(1) memory for the correction. None skips it.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>test results. Keys: n, s, var_s, factor, z, p, tau</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-icon"><svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-book" viewBox="0 0 16 16" aria-hidden="true"><path d="M0 1.75A.75.75 0 0 1 .75 1h4.253c1.227 0 2.317.59 3 1.501A3.743 3.743 0 0 1 11.006 1h4.245a.75.75 0 0 1 .75.75v10.5a.75.75 0 0 1-.75.75h-4.507a2.25 2.25 0 0 0-1.591.659l-.622.621a.75.75 0 0 1-1.06 0l-.622-.621A2.25 2.25 0 0 0 5.258 13H.75a.75.75 0 0 1-.75-.75Zm7.251 10.324.004-5.073-.002-2.253A2.25 2.25 0 0 0 5.003 2.5H1.5v9h3.757a3.75 3.75 0 0 1 1.994.574ZM8.755 4.75l-.004 7.322a3.752 3.752 0 0 1 1.992-.572H14.5v-9h-3.495a2.25 2.25 0 0 0-2.25 2.25Z"></path></svg></span><span class="sd-summary-text">References</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">Mann, H. B. (1945). Nonparametric tests against trend. <em>Econometrica</em> 13(3):
+245-259. <a class="reference external" href="https://doi.org/10.2307/1907187">https://doi.org/10.2307/1907187</a></p>
+<p class="sd-card-text">Kendall, M. G. (1975). <em>Rank Correlation Methods</em>. 4th ed. Charles Griffin, London.</p>
+<p class="sd-card-text">Hamed, K. H., &amp; Rao, A. R. (1998). A modified Mann-Kendall trend test for
+autocorrelated data. <em>Journal of Hydrology</em> 204(1-4): 182-196.
+<a class="reference external" href="https://doi.org/10.1016/S0022-1694(97)00125-X">https://doi.org/10.1016/S0022-1694(97)00125-X</a></p>
+</div>
+</details></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="plans.stochastic.arma.get_trend">
+<span class="sig-prename descclassname"><span class="pre">plans.stochastic.arma.</span></span><span class="sig-name descname"><span class="pre">get_trend</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clevel</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.95</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">correct</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/stochastic/arma.html#get_trend"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.stochastic.arma.get_trend" title="Link to this definition">#</a></dt>
+<dd><p>Get the trend of a series: Theil-Sen slope, Mann-Kendall test and OLS slope.</p>
+<p>The memory is the lag-1 autocorrelation (<code class="docutils literal notranslate"><span class="pre">acf</span></code> in <a class="reference internal" href="#plans.stochastic.arma.get_phi" title="plans.stochastic.arma.get_phi"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_phi()</span></code></a>) after
+removing the Theil-Sen line, so the trend does not pass as memory. The Mann-Kendall variance is then inflated by the Hamed-Rao
+factor, with the autocorrelation at lag <span class="math notranslate nohighlight">\(k\)</span> taken as <span class="math notranslate nohighlight">\(\varphi^k\)</span>.
+This variant needs only <span class="math notranslate nohighlight">\(\varphi\)</span>, which is more stable on short series
+than one estimate per lag.</p>
+<p>The OLS slope is kept for comparison. Slopes are per step of the grid.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The tests assume a series without a cycle, such as yearly totals.</p>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>x</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code>) – series, with NaN for gaps</p></li>
+<li><p><strong>clevel</strong> (<em>float</em>) – confidence level of the test and of the slope bounds</p></li>
+<li><p><strong>correct</strong> (<em>bool</em>) – set True to correct the test for AR(1) memory</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>trend results. Keys: n, start, slope, slope_low, slope_high,
+start_ols, slope_ols, phi, s, var_s, factor, z, p, tau, significant</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-icon"><svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-book" viewBox="0 0 16 16" aria-hidden="true"><path d="M0 1.75A.75.75 0 0 1 .75 1h4.253c1.227 0 2.317.59 3 1.501A3.743 3.743 0 0 1 11.006 1h4.245a.75.75 0 0 1 .75.75v10.5a.75.75 0 0 1-.75.75h-4.507a2.25 2.25 0 0 0-1.591.659l-.622.621a.75.75 0 0 1-1.06 0l-.622-.621A2.25 2.25 0 0 0 5.258 13H.75a.75.75 0 0 1-.75-.75Zm7.251 10.324.004-5.073-.002-2.253A2.25 2.25 0 0 0 5.003 2.5H1.5v9h3.757a3.75 3.75 0 0 1 1.994.574ZM8.755 4.75l-.004 7.322a3.752 3.752 0 0 1 1.992-.572H14.5v-9h-3.495a2.25 2.25 0 0 0-2.25 2.25Z"></path></svg></span><span class="sd-summary-text">References</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">Hamed, K. H., &amp; Rao, A. R. (1998). A modified Mann-Kendall trend test for
+autocorrelated data. <em>Journal of Hydrology</em> 204(1-4): 182-196.
+<a class="reference external" href="https://doi.org/10.1016/S0022-1694(97)00125-X">https://doi.org/10.1016/S0022-1694(97)00125-X</a></p>
+<p class="sd-card-text">See <a class="reference internal" href="#plans.stochastic.arma.sen_slope" title="plans.stochastic.arma.sen_slope"><code class="xref py py-func docutils literal notranslate"><span class="pre">sen_slope()</span></code></a> and <a class="reference internal" href="#plans.stochastic.arma.mann_kendall" title="plans.stochastic.arma.mann_kendall"><code class="xref py py-func docutils literal notranslate"><span class="pre">mann_kendall()</span></code></a> for the other references.</p>
+</div>
+</details></dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="plans.stochastic.arma.get_floor">
 <span class="sig-prename descclassname"><span class="pre">plans.stochastic.arma.</span></span><span class="sig-name descname"><span class="pre">get_floor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">params</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/stochastic/arma.html#get_floor"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.stochastic.arma.get_floor" title="Link to this definition">#</a></dt>
 <dd><p>Get the lowest value of trend plus cycle, <span class="math notranslate nohighlight">\(\min_t (T_t + C_t)\)</span>.</p>
@@ -990,6 +1157,10 @@ conversions apply once here, so a longer series continues the same line.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.stochastic.arma.fit_params"><code class="docutils literal notranslate"><span class="pre">fit_params()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.stochastic.arma.decompose"><code class="docutils literal notranslate"><span class="pre">decompose()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.stochastic.arma.build"><code class="docutils literal notranslate"><span class="pre">build()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.stochastic.arma.get_phi"><code class="docutils literal notranslate"><span class="pre">get_phi()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.stochastic.arma.sen_slope"><code class="docutils literal notranslate"><span class="pre">sen_slope()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.stochastic.arma.mann_kendall"><code class="docutils literal notranslate"><span class="pre">mann_kendall()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.stochastic.arma.get_trend"><code class="docutils literal notranslate"><span class="pre">get_trend()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.stochastic.arma.get_floor"><code class="docutils literal notranslate"><span class="pre">get_floor()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.stochastic.arma.describe"><code class="docutils literal notranslate"><span class="pre">describe()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.stochastic.arma.make_params"><code class="docutils literal notranslate"><span class="pre">make_params()</span></code></a></li>
@@ -1022,8 +1193,8 @@ conversions apply once here, so a longer series continues the same line.</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1056,7 +1227,7 @@ conversions apply once here, so a longer series continues the same line.</p>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

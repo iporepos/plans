@@ -25,26 +25,26 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
-    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../_static/documentation_options.js?v=8d563738"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../_static/copybutton.js?v=f281be69"></script>
-    <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/plans/project';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
     <link rel="author" title="About these documents" href="../../about.html" />
@@ -420,6 +420,9 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">glob</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">datetime</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">tomllib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
@@ -445,6 +448,21 @@
 <span class="c1"># ***********************************************************************</span>
 <span class="c1"># define constants in uppercase</span>
 
+<span class="c1"># project file template, filled once by new_project()</span>
+<span class="n">PROJECT_INFO_TEMPLATE</span> <span class="o">=</span> <span class="s2">"""# plans project file</span>
+<span class="s2"># Written once when the project is created; plans never rewrites it.</span>
+<span class="s2"># The project name and base folder come from the folder location.</span>
+
+<span class="s2"># short identifier of the project</span>
+<span class="s2">alias = </span><span class="si">{alias}</span>
+
+<span class="s2"># reference for the project data</span>
+<span class="s2">source = </span><span class="si">{source}</span>
+
+<span class="s2"># free text description of the project</span>
+<span class="s2">description = </span><span class="si">{description}</span>
+<span class="s2">"""</span>
+
 <span class="c1"># FUNCTIONS</span>
 <span class="c1"># ***********************************************************************</span>
 
@@ -458,9 +476,8 @@
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Create a new Project from a specification dictionary.</span>
 
-<span class="sd">    .. danger::</span>
-
-<span class="sd">        This method overwrites all existing default files.</span>
+<span class="sd">    The project file ``data/project_info.toml`` is written once from a</span>
+<span class="sd">    commented template and never rewritten by ``plans``.</span>
 
 <span class="sd">    :param specs: Dictionary containing project specifications.</span>
 
@@ -559,10 +576,12 @@
 
 <span class="sd">    **Notes**</span>
 
-<span class="sd">    .. warning::</span>
-
-<span class="sd">       ``load_project()`` will overwrite the ``name`` attribute in ``project_info.csv``</span>
-<span class="sd">       file to match current folder name.</span>
+<span class="sd">    The project name and base folder come from the folder location. Other</span>
+<span class="sd">    attributes are read from ``data/project_info.toml``. A legacy</span>
+<span class="sd">    ``project_info.csv`` still loads, with a deprecation warning; if both</span>
+<span class="sd">    files exist, the TOML file wins, with a warning. If neither exists,</span>
+<span class="sd">    the TOML file is created. Missing default subfolders are added and</span>
+<span class="sd">    existing files are never modified.</span>
 
 
 <span class="sd">    **Examples**</span>
@@ -584,31 +603,38 @@
 
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">project_folder</span><span class="p">):</span>
-        <span class="n">name</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">project_folder</span><span class="p">)</span>
+        <span class="c1"># name and base folder come from the location</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">project_folder</span><span class="p">))</span>
         <span class="n">folder_base</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">project_folder</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span>
         <span class="n">p</span> <span class="o">=</span> <span class="n">Project</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-        <span class="n">p</span><span class="o">.</span><span class="n">load_data</span><span class="p">()</span>
-        <span class="c1"># load from boot file</span>
-        <span class="n">boot_file_name</span> <span class="o">=</span> <span class="s2">"project_info"</span>
-        <span class="n">boot_file</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">project_folder</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"data/</span><span class="si">{}</span><span class="s2">.csv"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">boot_file_name</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isfile</span><span class="p">(</span><span class="n">boot_file</span><span class="p">):</span>
-            <span class="n">p</span><span class="o">.</span><span class="n">boot</span><span class="p">(</span><span class="n">bootfile</span><span class="o">=</span><span class="n">boot_file</span><span class="p">)</span>
-            <span class="c1"># update attributes</span>
+        <span class="n">p</span><span class="o">.</span><span class="n">folder_base</span> <span class="o">=</span> <span class="n">folder_base</span>
+        <span class="n">p</span><span class="o">.</span><span class="n">update</span><span class="p">()</span>
+
+        <span class="n">file_toml</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">get_project_file</span><span class="p">()</span>
+        <span class="n">file_csv</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">get_project_file</span><span class="p">(</span><span class="n">legacy</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">file_toml</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">file_csv</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+                <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"Both '</span><span class="si">{</span><span class="n">file_toml</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' and '</span><span class="si">{</span><span class="n">file_csv</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">' found; "</span>
+                    <span class="sa">f</span><span class="s2">"using '</span><span class="si">{</span><span class="n">file_toml</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">'. Remove '</span><span class="si">{</span><span class="n">file_csv</span><span class="si">}</span><span class="s2">' to silence this."</span><span class="p">,</span>
+                    <span class="ne">UserWarning</span><span class="p">,</span>
+                    <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="n">p</span><span class="o">.</span><span class="n">load_project_file</span><span class="p">(</span><span class="n">file_input</span><span class="o">=</span><span class="n">file_toml</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">file_csv</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+            <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"CSV project files are deprecated and will not load in plans 2.0. "</span>
+                <span class="sa">f</span><span class="s2">"Move the fields of '</span><span class="si">{</span><span class="n">file_csv</span><span class="si">}</span><span class="s2">' to 'project_info.toml'."</span><span class="p">,</span>
+                <span class="ne">DeprecationWarning</span><span class="p">,</span>
+                <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">p</span><span class="o">.</span><span class="n">boot</span><span class="p">(</span><span class="n">bootfile</span><span class="o">=</span><span class="n">file_csv</span><span class="p">)</span>
+            <span class="c1"># the location wins over stored values</span>
             <span class="n">p</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="n">name</span>
             <span class="n">p</span><span class="o">.</span><span class="n">folder_base</span> <span class="o">=</span> <span class="n">folder_base</span>
-            <span class="c1"># update project</span>
             <span class="n">p</span><span class="o">.</span><span class="n">update</span><span class="p">()</span>
-            <span class="c1"># update metadata file</span>
-            <span class="n">p</span><span class="o">.</span><span class="n">export_metadata</span><span class="p">(</span><span class="n">folder</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">project_folder</span><span class="si">}</span><span class="s2">/data"</span><span class="p">,</span> <span class="n">filename</span><span class="o">=</span><span class="n">boot_file_name</span><span class="p">)</span>
-            <span class="c1"># setup</span>
-            <span class="n">p</span><span class="o">.</span><span class="n">setup</span><span class="p">()</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">new_project</span><span class="p">(</span>
-                <span class="n">specs</span><span class="o">=</span><span class="p">{</span>
-                    <span class="s2">"name"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span>
-                    <span class="s2">"folder_base"</span><span class="p">:</span> <span class="n">folder_base</span><span class="p">,</span>
-                <span class="p">}</span>
-            <span class="p">)</span>
+        <span class="c1"># writes the project file only if missing</span>
+        <span class="n">p</span><span class="o">.</span><span class="n">setup</span><span class="p">()</span>
         <span class="k">return</span> <span class="n">p</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Project folder not found: </span><span class="si">{</span><span class="n">project_folder</span><span class="si">}</span><span class="s2">'"</span><span class="p">)</span></div>
@@ -678,9 +704,31 @@
 <div class="viewcode-block" id="Project.setup">
 <a class="viewcode-back" href="../../generated/plans.project.html#plans.project.Project.setup">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">setup</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Make missing folders and write the project file if no project file exists.</span>
+<span class="sd">        """</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">setup</span><span class="p">()</span>
-        <span class="n">df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_metadata_df</span><span class="p">()</span>
-        <span class="n">df</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">folder_data</span> <span class="o">+</span> <span class="s2">"/project_info.csv"</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="s2">";"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="c1"># never touch an existing project file, TOML or legacy CSV</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_project_file</span><span class="p">()</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span>
+            <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_project_file</span><span class="p">(</span><span class="n">legacy</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span>
+        <span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">export_project_file</span><span class="p">()</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="Project.setup_subfolders">
+<a class="viewcode-back" href="../../generated/plans.project.html#plans.project.Project.setup_subfolders">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setup_subfolders</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Make all missing subfolders. A project with only a ``basins/`` folder</span>
+<span class="sd">        keeps that layout and gets no ``catchments/`` folder.</span>
+<span class="sd">        """</span>
+        <span class="n">legacy</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_basins_layout</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">folder</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">"folder"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">legacy</span> <span class="ow">and</span> <span class="n">folder</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"data/catchments"</span><span class="p">):</span>
+                <span class="k">continue</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">folder_root</span><span class="p">)</span> <span class="o">/</span> <span class="n">folder</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="k">return</span> <span class="kc">None</span></div>
 
 
@@ -695,6 +743,7 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">folder_topo</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">folder_data</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"topo"</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">folder_soils</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">folder_data</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"soils"</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">folder_basins</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">folder_data</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"basins"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">folder_catchments</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">folder_data</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"catchments"</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">folder_climate</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">folder_data</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"climate"</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">folder_lulc</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">folder_data</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"lulc"</span><span class="p">)</span></div>
 
@@ -721,7 +770,7 @@
             <span class="s2">"climate/</span><span class="si">{scenario}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"climate/observed"</span>
         <span class="p">)</span>
         <span class="n">df</span><span class="p">[</span><span class="s2">"folder"</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">"folder"</span><span class="p">]</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"lulc/</span><span class="si">{scenario}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"lulc/observed"</span><span class="p">)</span>
-        <span class="n">df</span><span class="p">[</span><span class="s2">"folder"</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">"folder"</span><span class="p">]</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"basins/</span><span class="si">{basin}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"basins/main"</span><span class="p">)</span>
+        <span class="n">df</span><span class="p">[</span><span class="s2">"folder"</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">"folder"</span><span class="p">]</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"catchments/</span><span class="si">{basin}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"catchments/main"</span><span class="p">)</span>
         <span class="c1"># set templates as none</span>
         <span class="n">df</span><span class="p">[</span><span class="s2">"file_template"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 
@@ -730,6 +779,48 @@
         <span class="c1"># -------------- post-loading logic -------------- #</span>
 
         <span class="k">return</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="Project.load_project_file">
+<a class="viewcode-back" href="../../generated/plans.project.html#plans.project.Project.load_project_file">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">load_project_file</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file_input</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Load alias, source and description from a TOML project file.</span>
+
+<span class="sd">        :param file_input: path to ``project_info.toml``</span>
+<span class="sd">        :type file_input: str or Path</span>
+<span class="sd">        """</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">file_input</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">dc</span> <span class="o">=</span> <span class="n">tomllib</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">field_alias</span> <span class="ow">in</span> <span class="n">dc</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">alias</span> <span class="o">=</span> <span class="n">dc</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">field_alias</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">source</span> <span class="o">=</span> <span class="n">dc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">field_source</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">description</span> <span class="o">=</span> <span class="n">dc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">field_description</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="Project.export_project_file">
+<a class="viewcode-back" href="../../generated/plans.project.html#plans.project.Project.export_project_file">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">export_project_file</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Write the TOML project file from the commented template.</span>
+
+<span class="sd">        :return: path to the written file</span>
+<span class="sd">        :rtype: Path</span>
+<span class="sd">        """</span>
+        <span class="n">file_output</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_project_file</span><span class="p">()</span>
+        <span class="c1"># json strings are valid TOML basic strings</span>
+        <span class="n">dc</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">k</span><span class="p">:</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="s2">""</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">v</span><span class="p">))</span>
+            <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">{</span>
+                <span class="s2">"alias"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="p">,</span>
+                <span class="s2">"source"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span>
+                <span class="s2">"description"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">description</span><span class="p">,</span>
+            <span class="p">}</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="p">}</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">file_output</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">PROJECT_INFO_TEMPLATE</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="o">**</span><span class="n">dc</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">file_output</span></div>
 
 
     <span class="c1"># Make methods</span>
@@ -766,11 +857,114 @@
         <span class="k">return</span> <span class="n">dict_meta</span></div>
 
 
+<div class="viewcode-block" id="Project.get_project_file">
+<a class="viewcode-back" href="../../generated/plans.project.html#plans.project.Project.get_project_file">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_project_file</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">legacy</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the path to the project file.</span>
+
+<span class="sd">        :param legacy: if True, get the deprecated CSV file instead</span>
+<span class="sd">        :type legacy: bool</span>
+<span class="sd">        :return: path to the project file</span>
+<span class="sd">        :rtype: Path</span>
+<span class="sd">        """</span>
+        <span class="n">ext</span> <span class="o">=</span> <span class="s2">".csv"</span> <span class="k">if</span> <span class="n">legacy</span> <span class="k">else</span> <span class="s2">".toml"</span>
+        <span class="k">return</span> <span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">folder_data</span><span class="p">)</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"project_info</span><span class="si">{</span><span class="n">ext</span><span class="si">}</span><span class="s2">"</span></div>
+
+
+<div class="viewcode-block" id="Project._is_basins_layout">
+<a class="viewcode-back" href="../../generated/plans.project.html#plans.project.Project._is_basins_layout">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_is_basins_layout</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Check if the project uses only the legacy ``basins/`` folder.</span>
+
+<span class="sd">        :rtype: bool</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">folder_basins</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">folder_catchments</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Project._get_catchment_folders">
+<a class="viewcode-back" href="../../generated/plans.project.html#plans.project.Project._get_catchment_folders">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_catchment_folders</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Map catchment names to subfolders holding a catchment map.</span>
+<span class="sd">        Reads ``catchments/`` and ``basins/``; ``catchments/`` wins on duplicates.</span>
+
+<span class="sd">        :return: catchment folders, sorted by name</span>
+<span class="sd">        :rtype: dict</span>
+<span class="sd">        """</span>
+        <span class="n">file_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_file_name</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Basin Area"</span><span class="p">)</span>
+        <span class="n">dc</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="c1"># read basins first so that catchments overwrite</span>
+        <span class="k">for</span> <span class="n">folder_parent</span> <span class="ow">in</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">folder_basins</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">folder_catchments</span><span class="p">]:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">folder_parent</span><span class="p">):</span>
+                <span class="k">continue</span>
+            <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">folder_parent</span><span class="p">)):</span>
+                <span class="n">folder</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">folder_parent</span><span class="p">)</span> <span class="o">/</span> <span class="n">name</span>
+                <span class="c1"># skip stray files and folders without a catchment map</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="n">file_name</span><span class="p">)</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+                    <span class="k">continue</span>
+                <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">dc</span><span class="p">:</span>
+                    <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"Catchment '</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">' found in '</span><span class="si">{</span><span class="n">dc</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="si">}</span><span class="s2">' and '</span><span class="si">{</span><span class="n">folder</span><span class="si">}</span><span class="s2">'; "</span>
+                        <span class="sa">f</span><span class="s2">"using '</span><span class="si">{</span><span class="n">folder</span><span class="si">}</span><span class="s2">'."</span><span class="p">,</span>
+                        <span class="ne">UserWarning</span><span class="p">,</span>
+                        <span class="n">stacklevel</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+                    <span class="p">)</span>
+                <span class="n">dc</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">folder</span>
+        <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">dc</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span></div>
+
+
+<div class="viewcode-block" id="Project.get_catchments">
+<a class="viewcode-back" href="../../generated/plans.project.html#plans.project.Project.get_catchments">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_catchments</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the names of catchment subfolders that hold a catchment map,</span>
+<span class="sd">        from both ``catchments/`` and ``basins/`` folders.</span>
+
+<span class="sd">        :return: sorted list of catchment names</span>
+<span class="sd">        :rtype: list</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_get_catchment_folders</span><span class="p">())</span></div>
+
+
 <div class="viewcode-block" id="Project.get_basins">
 <a class="viewcode-back" href="../../generated/plans.project.html#plans.project.Project.get_basins">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_basins</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="c1"># todo docstring</span>
-        <span class="k">return</span> <span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">folder_basins</span><span class="p">)</span></div>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Alias of :meth:`get_catchments`.</span>
+
+<span class="sd">        :return: sorted list of catchment names</span>
+<span class="sd">        :rtype: list</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_catchments</span><span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="Project.get_catchment_folder">
+<a class="viewcode-back" href="../../generated/plans.project.html#plans.project.Project.get_catchment_folder">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_catchment_folder</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the folder of a catchment, from ``catchments/`` or ``basins/``.</span>
+
+<span class="sd">        :param name: catchment name</span>
+<span class="sd">        :type name: str</span>
+<span class="sd">        :return: path to the catchment folder</span>
+<span class="sd">        :rtype: Path</span>
+<span class="sd">        """</span>
+        <span class="n">dc</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_catchment_folders</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">dc</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">dc</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+        <span class="c1"># no map yet: an existing folder, catchments first</span>
+        <span class="k">for</span> <span class="n">folder_parent</span> <span class="ow">in</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">folder_catchments</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">folder_basins</span><span class="p">]:</span>
+            <span class="n">folder</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">folder_parent</span><span class="p">)</span> <span class="o">/</span> <span class="n">name</span>
+            <span class="k">if</span> <span class="n">folder</span><span class="o">.</span><span class="n">is_dir</span><span class="p">():</span>
+                <span class="k">return</span> <span class="n">folder</span>
+        <span class="c1"># new catchment: follow the project layout</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_basins_layout</span><span class="p">():</span>
+            <span class="k">return</span> <span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">folder_basins</span><span class="p">)</span> <span class="o">/</span> <span class="n">name</span>
+        <span class="k">return</span> <span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">folder_catchments</span><span class="p">)</span> <span class="o">/</span> <span class="n">name</span></div>
 
 
 <div class="viewcode-block" id="Project.get_scenarios_climate">
@@ -830,6 +1024,9 @@
 <a class="viewcode-back" href="../../generated/plans.project.html#plans.project.Project.get_folder">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_folder</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">title</span><span class="p">,</span> <span class="n">formatter</span><span class="p">):</span>
         <span class="n">folder</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">files_df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">files_df</span><span class="p">[</span><span class="s2">"title"</span><span class="p">]</span> <span class="o">==</span> <span class="n">title</span><span class="p">,</span> <span class="s2">"folder"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="c1"># catchment files may live under catchments/ or basins/</span>
+        <span class="k">if</span> <span class="s2">"</span><span class="si">{basin}</span><span class="s2">"</span> <span class="ow">in</span> <span class="n">folder</span> <span class="ow">and</span> <span class="s2">"basin"</span> <span class="ow">in</span> <span class="n">formatter</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_catchment_folder</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">formatter</span><span class="p">[</span><span class="s2">"basin"</span><span class="p">]))</span>
         <span class="n">folder</span> <span class="o">=</span> <span class="n">folder</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="o">**</span><span class="n">formatter</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">folder</span></div>
 
@@ -1481,8 +1678,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1515,7 +1712,7 @@
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>
