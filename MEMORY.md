@@ -1,5 +1,16 @@
 # Memory Log
 
+## 2026-12-10 — Design handoff S1–S11 built on branch `design-handoff`
+User approved running `prompts/plans_decisions.md` unattended as written, including the warned edits in `src/plans/data`. One commit per step, merged into main by the User; the run log with assumptions sits in that file (git-ignored).
+- Fixes: AOI area (count of 1 cells times cell area), geographic cell area, AOI view with 0 as "Outside", `apply_aoi_mask()` keeps only 1, `load_project()` without a project file, `get_basins()` lists only folders with a map. Viridis is the default raster colormap.
+- Breaking: `NDVIRasterSeries`, `AETRasterSeries`, `LULCRasterSeries`, `AETSeries` with no aliases; new `PETRasterSeries` and `PET24h`. `climate_series_lulc_*.csv` now has a `pet` column instead of `et` (same values).
+- Project file is `data/project_info.toml`, written once, never rewritten; CSV loads with a DeprecationWarning; TOML wins if both exist. The toy now ships TOML (its CSV had a local path).
+- Catchments: `catchments/` is the default folder (files.csv changed); `basins/` still read, never renamed; `Catchments` raster, `get_catchment_aoi()`, with silent `basin` aliases.
+- Standalone tools read TOML or JSON. New test modules: `test_datasets_Area`, `test_project`, `test_tools` (toy tool runs pin DTO and LULC values). 408 tests pass.
+- Pending, not in that run: `hydrology/downscaled.py` keeps its own hard-coded `basins` folders; the trees in `docs/projects.rst` still show `basins/`; the generated file docs (`files.csv` row "Project Info", `docs/includes/files_list.rst`, `docs/data/samples/project_info.csv`) still describe `project_info.csv`; `generate_dto()` and `generate_lulc_series()` ignore tool exit codes; `{basin}` placeholder, `basin.tif` and `use_basin` not renamed (proposed only); relative paths in standalone tool configs not yet tied to the config file's folder; the toy project folder still uses `basins/`.
+- Pending, cosmetic: the AOI view metadata panel shows "NaN: 255" from the temporary map's nodata. `dto.tif` stores NaN inside its nodata mask, so masked min/max read as NaN.
+- Environment: plain `python` lacks plans (use `.venv`); a machine-wide `PROJ_LIB` points to an old VTP install and breaks `CRS.from_epsg` locally, so tests use a fake CRS. Benchmarks in `tests/bcmk` were skipped, not run against these changes.
+
 ## 2026-11-17 — `TimeSeriesCluster.get_trend_map` uses a continuous color scheme
 Seen in the GSIM maps: `Univar.get_cmap_norm` with `scheme_cmap="equal"` builds class edges over the data range, then drops those outside `specs["range"]`; with outliers only one edge survived (two flat colors). `get_trend_map` now sets `scheme_cmap="continuous"`. The classing behavior is not changed (open library issue).
 
@@ -28,15 +39,6 @@ Ipo finds the dense layout weak in QGIS (DB Manager cannot read `records`). Scra
 - Registered in `gpkg_contents`, the rowid table reads in GDAL. The `WITHOUT ROWID` table is listed but fails to read, because GDAL selects `m._rowid_`.
 - Open idea: pack `(site_id, datetime)` into the `id` itself, which would keep GDAL reads without the extra index.
 - Decision: Ipo keeps `WITHOUT ROWID` as it is for now; the packed-id idea is shelved, not tested.
-
-## 2026-12-10 — Design handoff S1–S11 built on branch `design-handoff`
-User approved running `prompts/plans_decisions.md` unattended as written, including the warned edits in `src/plans/data`. One commit per step; the run log with assumptions sits in that file (untracked). User's prior uncommitted work on main is stashed as `pre-handoff WIP (arma, TimeSeries, MEMORY)`.
-- Fixes: AOI area (count of 1 cells times cell area), geographic cell area, AOI view with 0 as "Outside", `apply_aoi_mask()` keeps only 1, `load_project()` without a project file, `get_basins()` lists only folders with a map. Viridis is the default raster colormap.
-- Breaking: `NDVIRasterSeries`, `AETRasterSeries`, `LULCRasterSeries`, `AETSeries` with no aliases; new `PETRasterSeries` and `PET24h`. `climate_series_lulc_*.csv` now has a `pet` column instead of `et` (same values).
-- Project file is `data/project_info.toml`, written once, never rewritten; CSV loads with a DeprecationWarning; TOML wins if both exist. The toy now ships TOML (its CSV had a local path).
-- Catchments: `catchments/` is the default folder (files.csv changed); `basins/` still read, never renamed; `Catchments` raster, `get_catchment_aoi()`, with silent `basin` aliases.
-- Standalone tools read TOML or JSON. New test modules: `test_datasets_Area`, `test_project`, `test_tools` (toy tool runs pin DTO and LULC values). 408 tests pass.
-- Merge note: the stash touches `datasets/core.py`, `MEMORY.md` and test files; popping it after merging the branch may conflict in `core.py` and `MEMORY.md`.
 
 ## 2026-11-09 — `HydrologyDB` wrapped: unit tests and tutorial added
 Ipo asked to go ahead without a soft test.
