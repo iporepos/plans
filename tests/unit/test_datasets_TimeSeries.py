@@ -23,6 +23,8 @@ The test suite verifies that:
   removes an hourly cycle and rejects bad windows.
 * ``get_anomaly_series`` gives a plain series with the plot presets.
 * ``view_anomaly`` draws the line by side, the zero line and the mean.
+* ``get_standard_index`` of water balance series fits by scale, keeps and
+  applies the stored fits.
 * Series, histogram and CDF share the y limits, and mean lines are dashed gray.
 * Threshold highlights fill exactly to the crossings, follow steps, keep gaps
   and check their specs.
@@ -53,8 +55,11 @@ import pandas as pd
 # =======================================================================
 from plans import viewer
 from plans.datasets import (
+    AETSeries,
     DischargeSeries,
+    PETSeries,
     RainSeries,
+    StreamflowSeries,
     TemperatureSeries,
     TimeSeries,
 )
@@ -832,6 +837,99 @@ class TestThreshold(unittest.TestCase):
         # ignored in the epochs layout
         ax = self.get_ax(ts=ts, layout="epochs", threshold=2)
         self.assertEqual(len(self.get_fills(ax=ax)), 0)
+
+
+class TestStandardIndex(unittest.TestCase):
+
+    def setUp(self):
+        self.rain = RainSeries(name="Rain")
+        self.rain.generator_specs["remainder_sd"] = 4.0
+        self.rain.generate(start="1981-01-01", end="2010-12-31", seed=3, inplace=True)
+
+    def test_class_defaults(self):
+        for cls, name, distribution in [
+            (RainSeries, "spi", "gamma"),
+            (StreamflowSeries, "sri", "lognormal"),
+            (PETSeries, "std_index", "gamma"),
+            (AETSeries, "std_index", "gamma"),
+        ]:
+            with self.subTest(cls=cls.__name__):
+                self.assertEqual(cls.index_name, name)
+                self.assertEqual(cls.index_distribution, distribution)
+
+    def test_table(self):
+        self.rain.normal_period = ("1981-01-01", "2000-12-31")
+        df = self.rain.get_standard_index(scale=3)
+        self.assertListEqual(list(df.columns), ["datetime", "ppt", "ppt_acc", "spi"])
+        self.assertEqual(len(df), 360)
+        self.assertEqual(df["datetime"].iloc[0], pd.Timestamp("1981-01-01"))
+        self.assertTrue(df["spi"].iloc[:2].isna().all())
+        # a fit per month, on the reference years only
+        params = self.rain.get_standard_index_params(scale=3)
+        self.assertEqual(len(params), 12)
+        self.assertEqual(params["n"].iloc[0], 19)  # no sum of 3 months in Jan 1981
+        self.assertEqual(params["n"].iloc[2], 20)
+        self.assertTrue((params["distribution"] == "gamma").all())
+        dc_fit = self.rain.index_fits[3]
+        self.assertEqual(dc_fit["normal_period"], ["1981-01-01", "2000-12-31"])
+        self.assertEqual(dc_fit["units"], "mm")
+
+    def test_refit(self):
+        df_first = self.rain.get_standard_index(scale=3)
+        self.rain.get_standard_index(scale=1, distribution="pearson3")
+        params_first = self.rain.get_standard_index_params(scale=3)
+        # refit replaces the rows of its scale only
+        self.rain.normal_period = ("1981-01-01", "1990-12-31")
+        self.rain.get_standard_index(scale=3)
+        params = self.rain.get_standard_index_params()
+        self.assertEqual(len(params), 24)
+        self.assertTrue(
+            (params.loc[params["scale"] == 1, "distribution"] == "pearson3").all()
+        )
+        self.assertFalse(
+            np.allclose(
+                params_first["shape"],
+                self.rain.get_standard_index_params(scale=3)["shape"],
+            )
+        )
+        # the stored fit is applied, and nothing changes
+        self.rain.index_params = None
+        self.rain.index_fits = {}
+        self.rain.normal_period = None
+        self.rain.get_standard_index(scale=3)
+        params_before = self.rain.get_standard_index_params()
+        df = self.rain.get_standard_index(scale=3, refit=False)
+        np.testing.assert_allclose(df["spi"], df_first["spi"])
+        pd.testing.assert_frame_equal(
+            self.rain.get_standard_index_params(), params_before
+        )
+        # a copy
+        params_before.loc[0, "shape"] = -1
+        self.assertNotEqual(self.rain.index_params.loc[0, "shape"], -1)
+
+    def test_refit_errors(self):
+        with self.assertRaises(ValueError):
+            self.rain.get_standard_index(scale=3, refit=False)
+        self.rain.get_standard_index(scale=3)
+        with self.assertRaises(ValueError):
+            self.rain.get_standard_index(scale=3, distribution="lognormal", refit=False)
+        self.rain.get_standard_index(scale=3, distribution="gamma", refit=False)
+
+    def test_fit_stays(self):
+        self.rain.get_standard_index(scale=3)
+        self.rain.set_data(
+            input_df=self.rain.data,
+            input_dtfield=self.rain.dtfield,
+            input_varfield=self.rain.varfield,
+        )
+        self.rain.update()
+        self.assertEqual(len(self.rain.get_standard_index_params(scale=3)), 12)
+        self.assertIn(3, self.rain.index_fits)
+
+    def test_coarse_step(self):
+        self.rain.scale_up(freq="YS", bad_max=0, inplace=True)
+        with self.assertRaises(ValueError):
+            self.rain.get_standard_index(scale=1)
 
 
 class TestTrend(unittest.TestCase):

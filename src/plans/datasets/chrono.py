@@ -28,6 +28,7 @@ import pandas as pd
 # Project-level imports
 # =======================================================================
 from plans.datasets.core import *
+from plans.stochastic import indices as _indices
 
 # ... {develop}
 
@@ -52,6 +53,18 @@ from plans.datasets.core import *
 
 
 class WaterBalanceSeries(TimeSeries):
+    """
+    A time series of depths (e.g. mm) that add up over time, such as rain,
+    streamflow and evapotranspiration.
+
+    Standardized indices (e.g. SPI) come from :meth:`get_standard_index`, with
+    the math in :mod:`plans.stochastic.indices`. The fits are kept by scale in
+    ``index_params``, so they can be applied again to new data.
+    """
+
+    # standardized index: name of its column and default distribution
+    index_name = "std_index"
+    index_distribution = "gamma"
 
     def __init__(self, name="MyWaterBalanceSeries", alias=None):
         # Use the superior initialization from the parent class (TimeSeries)
@@ -67,6 +80,125 @@ class WaterBalanceSeries(TimeSeries):
         self.datarange_max = 10000  # absurd yearly precipitation
         self.datarange_min = 0
         self.generator_floor = 0.0
+
+        # fits of the standardized index, by scale. See get_standard_index()
+        self.index_params = None
+        self.index_fits = {}
+
+    def get_standard_index(
+        self, scale=1, distribution=None, min_coverage=1.0, refit=True
+    ):
+        """
+        Get a standardized index of the series, such as SPI, by month.
+
+        Values are split into calendar months (each timestamp is the start of
+        its interval), summed over ``scale`` months and fitted per calendar month
+        on the months whose start is inside ``normal_period`` (None is the whole
+        record). See :func:`plans.stochastic.indices.get_standard_index`.
+
+        :param scale: number of months of the sums
+        :type scale: int
+        :param distribution: ``"gamma"``, ``"lognormal"`` or ``"pearson3"``. None
+            is ``index_distribution`` of the class, or the stored one if not
+            ``refit``.
+        :type distribution: str
+        :param min_coverage: share of a month that must be covered by valid
+            records, from 0 to 1. Months below it are blank.
+        :type min_coverage: float
+        :param refit: fit again and replace the stored fit of this scale. If
+            False, the stored fit is applied and nothing is fitted.
+        :type refit: bool
+        :return: one row per month, at its start: the monthly total (the variable
+            field), the sum over ``scale`` months (``<varfield>_acc``) and the
+            index (named by ``index_name``)
+        :rtype: :class:`pandas.DataFrame`
+        """
+        if self.data is None:
+            raise ValueError("There is no data")
+        params = None
+        if not refit:
+            if scale not in self.index_fits:
+                raise ValueError("There is no stored fit of scale {}".format(scale))
+            stored = self.index_fits[scale]["distribution"]
+            if distribution is not None and distribution != stored:
+                raise ValueError(
+                    "The stored fit of scale {} is {}, not {}".format(
+                        scale, stored, distribution
+                    )
+                )
+            distribution = stored
+            params = self.get_standard_index_params(scale=scale)
+        elif distribution is None:
+            distribution = self.index_distribution
+
+        df = self.data.sort_values(by=self.dtfield)
+        table, params = _indices.get_standard_index(
+            dates=df[self.dtfield],
+            values=df[self.varfield],
+            scale=scale,
+            normal_period=self.normal_period,
+            distribution=distribution,
+            min_coverage=min_coverage,
+            params=params,
+        )
+        if refit:
+            self._set_index_fit(
+                scale=scale,
+                distribution=distribution,
+                params=params,
+                min_coverage=min_coverage,
+            )
+        return table.rename(
+            columns={
+                "datetime": self.dtfield,
+                "monthly": self.varfield,
+                "accumulated": "{}_acc".format(self.varfield),
+                "index": self.index_name,
+            }
+        )
+
+    def _set_index_fit(self, scale, distribution, params, min_coverage):
+        """
+        Store the fit of a scale, replacing the rows of that scale only.
+        """
+        df = params.copy()
+        df.insert(0, "scale", scale)
+        df.insert(2, "distribution", distribution)
+        df = df[list(self.get_standard_index_params().columns)]
+        if self.index_params is not None:
+            others = self.index_params[self.index_params["scale"] != scale]
+            df = pd.concat([others, df], ignore_index=True)
+        self.index_params = df.sort_values(by=["scale", "month"], ignore_index=True)
+        period = self.normal_period
+        self.index_fits[scale] = {
+            "distribution": distribution,
+            "normal_period": None if period is None else [str(p) for p in period],
+            "min_coverage": min_coverage,
+            "variable": self.varname,
+            "units": self.units,
+            "fitted_at": pd.Timestamp.now().isoformat(timespec="seconds"),
+        }
+        return None
+
+    def get_standard_index_params(self, scale=None):
+        """
+        Get a copy of the stored fits of the standardized index. ``shape``,
+        ``loc`` and ``dist_scale`` are the arguments of the ``scipy.stats``
+        family; ``scale`` is the number of months.
+
+        :param scale: [optional] number of months. None gives all scales.
+        :type scale: int
+        :return: one row per scale and month, with the columns ``scale, month,
+            distribution, n, p_zero, shape, loc, dist_scale``
+        :rtype: :class:`pandas.DataFrame`
+        """
+        ls_columns = ["scale", "month", "distribution", *_indices.INDEX_PARAMS]
+        if self.index_params is None:
+            return pd.DataFrame(columns=ls_columns)
+        df = self.index_params
+        if scale is not None:
+            df = df[df["scale"] == scale]
+        return df[ls_columns].reset_index(drop=True).copy()
 
     @staticmethod
     def view_pq_plot(ts_rain, ts_flow, specs, show=True, return_fig=False):
@@ -109,6 +241,8 @@ class RainSeries(WaterBalanceSeries):
 
 
     """
+
+    index_name = "spi"
 
     def __init__(self, name="MyRainSeries", alias=None):
         # Use the superior initialization from the parent class (TimeSeries)
@@ -165,6 +299,9 @@ class StreamflowSeries(WaterBalanceSeries):
     todo examples
 
     """
+
+    index_name = "sri"
+    index_distribution = "lognormal"
 
     def __init__(self, name="MyStreaFlowSeries", alias=None):
         # Use the superior initialization from the parent class (TimeSeries)
