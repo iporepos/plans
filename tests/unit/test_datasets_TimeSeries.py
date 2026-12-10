@@ -26,6 +26,7 @@ The test suite verifies that:
 * ``get_standard_index`` of water balance series fits by scale, keeps and
   applies the stored fits, also through a JSON file.
 * ``view_standard_index`` and the SPI and SRI wrappers.
+* ``DischargeSeries.to_streamflow`` converts by interval.
 * Series, histogram and CDF share the y limits, and mean lines are dashed gray.
 * Threshold highlights fill exactly to the crossings, follow steps, keep gaps
   and check their specs.
@@ -991,6 +992,33 @@ class TestStandardIndex(unittest.TestCase):
         fig = flow.view_sri(scale=1, refit=False, show=False, return_fig=True)
         self.addCleanup(plt.close, fig)
         self.assertIn("SRI-1 (lognormal)", fig._suptitle.get_text())
+
+    def test_to_streamflow(self):
+        dates = pd.date_range(start="2000-01-01", periods=4, freq="D")
+        discharge = DischargeSeries(name="Gauge", alias="G")
+        discharge.set_data(
+            input_df=pd.DataFrame({"datetime": dates, "q": [1.0, 2.0, np.nan, 4.0]}),
+            input_dtfield="datetime",
+            input_varfield="q",
+        )
+        with self.assertRaises(ValueError):
+            discharge.to_streamflow()
+        discharge.upstream_area = 86.4
+        discharge.normal_period = ("2000-01-01", "2000-01-03")
+        flow = discharge.to_streamflow()
+        self.assertIs(type(flow), StreamflowSeries)
+        np.testing.assert_allclose(flow.data[flow.varfield], [1.0, 2.0, np.nan, 4.0])
+        self.assertEqual((flow.name, flow.alias), ("Gauge", "G"))
+        self.assertEqual(flow.normal_period, discharge.normal_period)
+        # monthly means over the calendar month
+        dates = pd.date_range(start="2001-01-01", periods=2, freq="MS")
+        discharge.set_data(
+            input_df=pd.DataFrame({"datetime": dates, "q": [1.0, 1.0]}),
+            input_dtfield="datetime",
+            input_varfield="q",
+        )
+        flow = discharge.to_streamflow()
+        np.testing.assert_allclose(flow.data[flow.varfield], [31.0, 28.0])
 
     def test_coarse_step(self):
         self.rain.scale_up(freq="YS", bad_max=0, inplace=True)

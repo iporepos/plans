@@ -784,6 +784,39 @@ class DischargeSeries(TimeSeries):
             }
         )
 
+    def to_streamflow(self):
+        """
+        Convert the discharge to streamflow depth over ``upstream_area`` (km2):
+        depth (mm) = Q (m3/s) x interval (s) / (area x 1000), with the intervals
+        of :func:`plans.stochastic.indices.get_record_ends`. For daily data, this
+        is 86.4 Q / A. Missing values stay missing.
+
+        :return: new series with the name, alias and ``normal_period`` of this one
+        :rtype: :class:`StreamflowSeries`
+        """
+        if self.data is None:
+            raise ValueError("There is no data")
+        if self.upstream_area is None:
+            raise ValueError("Set upstream_area (km2) first")
+        df = self.data.sort_values(by=self.dtfield)
+        flow = StreamflowSeries(name=self.name, alias=self.alias)
+        flow.normal_period = self.normal_period
+        flow.set_data(
+            input_df=pd.DataFrame(
+                {
+                    self.dtfield: df[self.dtfield],
+                    flow.varfield: _indices.get_depth_from_discharge(
+                        dates=df[self.dtfield],
+                        q=df[self.varfield],
+                        area_km2=self.upstream_area,
+                    ),
+                }
+            ),
+            input_dtfield=self.dtfield,
+            input_varfield=flow.varfield,
+        )
+        return flow
+
     @staticmethod
     def view_cfcs(freqs, specs=None, show=True, colors=None, labels=None):
         import matplotlib.pyplot as plt
