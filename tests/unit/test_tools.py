@@ -12,6 +12,7 @@ The test suite verifies that:
 
 * Standalone tools read TOML and JSON config files into the same dictionary.
 * ``load_config()`` of the template validates a TOML config and fills defaults.
+* ``analysis_sav`` computes the cell area from the DEM when it is not given.
 * On a copy of the toy project, ``demo``, ``analysis_dto`` and
   ``analysis_lulc_series`` run through ``Project.run_*()``, exit cleanly and
   keep their key output values. This is a safety net for refactoring the tools.
@@ -27,7 +28,7 @@ The toy tools run in parallel, without views, to keep the suite fast.
 # Native imports
 # =======================================================================
 import unittest
-import json, shutil, tempfile
+import json, logging, shutil, tempfile
 from pathlib import Path
 
 # ... {develop}
@@ -102,6 +103,48 @@ class TestStandaloneConfig(unittest.TestCase):
         # defaults filled for omitted keys
         self.assertIsNone(cfg_toml["lulc"])
         self.assertFalse(cfg_toml["verbose"])
+
+
+class TestSAVCellArea(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = Path(tempfile.mkdtemp(prefix="plans_test_sav_"))
+        file_dem = Path(TOY_PROJECT) / "data" / "topo" / "dem.tif"
+        file_aoi = Path(TOY_PROJECT) / "data" / "basins" / "main" / "basin.tif"
+        with rasterio.open(file_dem) as r:
+            z_min = float(np.nanmin(r.read(1, masked=True)))
+        cls.cfg_base = {
+            "output": str(cls.folder),
+            "label": "toy",
+            "dem": str(file_dem),
+            "aoi": str(file_aoi),
+            "stage_min": z_min + 1.0,
+            "stage_max": z_min + 4.0,
+            "stage_step": 1.0,
+            "views": False,
+            "export_rasters": False,
+            "make_gif": False,
+        }
+        cls.logger = logging.getLogger("test_sav")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.folder, ignore_errors=True)
+
+    def run_sav(self, extra):
+        file_config = self.folder / "config.json"
+        file_config.write_text(json.dumps({**self.cfg_base, **extra}))
+        cfg = analysis_sav.load_config(file_config=file_config)
+        loaded = analysis_sav.load_data(cfg, self.logger)
+        return analysis_sav.process_data(loaded, cfg, self.logger)["df"]
+
+    def test_cell_area_from_dem(self):
+        # toy DEM has 30 m cells
+        df_auto = self.run_sav(extra={})
+        df_given = self.run_sav(extra={"cell_area_m2": 900.0})
+        self.assertGreater(df_auto["Area_m2"].max(), 0)
+        pd.testing.assert_frame_equal(df_auto, df_given)
 
 
 class TestToyTools(unittest.TestCase):

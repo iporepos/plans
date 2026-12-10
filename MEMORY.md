@@ -1,5 +1,8 @@
 # Memory Log
 
+## 2026-12-10 — `analysis_sav` computes the cell area from the DEM
+`cell_area_m2` moved from required to optional (default `null`): `null` uses `Raster.get_cell_area()` of the loaded DEM (geographic grids use the 111111 m per degree approximation); a given value still overrides it, so old configs keep working. The value used is logged. New `TestSAVCellArea` in `test_tools` runs the tool on the toy DEM (30 m) and checks the computed area gives the same table as `cell_area_m2 = 900`.
+
 ## 2026-12-10 — CI fix: `imageio` is now a lazy import in `analysis_sav`
 CI failed to import `tests/unit/test_tools.py`: `analysis_sav` imported `imageio` at module level, but `imageio` is not a declared dependency, so the tool could not even be imported on a clean install. It is now imported only inside the `make_gif` branch, with an ImportError that says how to install it. No new dependency was added; `make_gif` still defaults to true, so a run with views and no `imageio` fails at GIF export. Checked with `imageio` blocked: tool tests pass; full suite 429 OK.
 

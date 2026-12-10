@@ -38,7 +38,6 @@ copy and paste:
       "aoi": "C:/data/upacarai/topo/dem_bat_aoi.tif",
       "stage_min": 146.0,
       "stage_max": 152.0,
-      "cell_area_m2": 25.0,
 
       "project": "upacarai",
       "verbose": true,
@@ -69,13 +68,13 @@ Required fields
 * ``aoi`` (str) -- path to the AOI/basin mask raster.
 * ``stage_min`` / ``stage_max`` (float) -- stage (water level) range
   to simulate, in the DEM's vertical units.
-* ``cell_area_m2`` (float) -- DEM pixel area, in m². Must match the
-  actual resolution of ``dem``, or the area/volume figures will be
-  wrong.
 
 Optional fields (defaults reproduce the original script's behaviour)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 * ``project`` (str, default ``null``)
+* ``cell_area_m2`` (float, default ``null``) -- DEM pixel area, in m².
+  ``null`` computes it from the DEM (geographic grids use an approximation
+  of 111111 m per degree); a value overrides it.
 * ``verbose`` (bool, default ``false``) -- echo logs to console.
 * ``structure_name`` (str, default ``""``) -- shown in per-stage titles.
 * ``stage_step`` (float, default ``0.1``)
@@ -131,11 +130,11 @@ REQUIRED = {
     "aoi": str,
     "stage_min": NUMBER,
     "stage_max": NUMBER,
-    "cell_area_m2": NUMBER,
 }
 # Optional fields: {name: (type, default)}
 OPTIONAL = {
     "project": (str, None),
+    "cell_area_m2": (NUMBER, None),
     "verbose": (bool, False),
     "structure_name": (str, ""),
     "stage_step": (NUMBER, 0.1),
@@ -322,6 +321,12 @@ def process_data(loaded, cfg, logger):
 
     ls_stage = np.arange(cfg["stage_min"], cfg["stage_max"], cfg["stage_step"])
 
+    # cell area from the DEM, unless given
+    cell_area = cfg["cell_area_m2"]
+    if cell_area is None:
+        cell_area = elevation.get_cell_area()
+    logger.info(f"cell area: {cell_area:.4f} m2")
+
     ls_areas = []
     ls_volumes = []
     ls_depth_mean = []
@@ -342,7 +347,7 @@ def process_data(loaded, cfg, logger):
         depth.set_data(grid=grid_depth)
         depth.apply_aoi_mask(grid_aoi=grid_mask)
 
-        area = np.nansum(grid_mask) * cfg["cell_area_m2"]
+        area = np.nansum(grid_mask) * cell_area
         depth_mean = np.nanmean(depth.data)
         volume = area * depth_mean
 
