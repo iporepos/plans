@@ -3199,6 +3199,39 @@ class TimeSeries(Univar):
         The reference records are those inside ``normal_period`` (None is the
         whole record). A date-only end includes the whole day.
 
+        **Attributes** of the normals:
+
+        - ``normal_period``: reference period as ``(start, end)``. None is the
+          whole record.
+        - ``normal_window``: half-width around the same date, in ``D`` or ``W``
+          only, e.g. ``"15D"``. None gives one normal for all records.
+        - ``normal_window_day``: half-width around the same clock time, in ``h``
+          or ``min`` only, e.g. ``"1h"``. None pools all hours.
+
+        A wider window blends neighbors on purpose, e.g. ``"45D"`` on monthly
+        data. Calendar-month steps on daily data are not offered: aggregate to
+        monthly first.
+
+        **Usage**
+
+        >>> ts.normal_period = ("1991-01-01", "2020-12-31")
+        >>> ts.view_anomaly("standard")
+        >>> ts.get_anomaly().to_csv("anomaly.csv", sep=";", index=False)
+
+        .. warning::
+
+            No methodological check is made: the time step is never checked
+            and no variable is blocked. Check that the method suits the data.
+
+            - The relative anomaly of a temperature in Celsius is misleading, as
+              its zero is arbitrary. Prefer the standard anomaly, or use Kelvin.
+            - Averaging z-scores or percentages does not give those of a coarser
+              step: aggregate first, then compute.
+            - Hourly rain and other sparse variables may give extreme or blank
+              values.
+            - Yearly values with scattered dates (e.g. annual maxima on the day
+              they occurred) are split by season: set ``normal_window = None``.
+
         :param start: [optional] first date of the reference period. Wins over
             ``normal_period``.
         :type start: str or :class:`pandas.Timestamp`
