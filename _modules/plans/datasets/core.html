@@ -416,7 +416,7 @@
 
 <span class="c1"># Native imports</span>
 <span class="c1"># =======================================================================</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">glob</span><span class="o">,</span><span class="w"> </span><span class="nn">copy</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">glob</span><span class="o">,</span><span class="w"> </span><span class="nn">copy</span><span class="o">,</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 
 <span class="c1"># ... {develop}</span>
@@ -599,6 +599,11 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">epochs_n</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">smallgaps_n</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">eva</span> <span class="o">=</span> <span class="kc">None</span>
+
+        <span class="c1"># normals of the anomalies. See get_anomaly()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">normal_period</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># (start, end), None is the whole record</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">normal_window</span> <span class="o">=</span> <span class="s2">"15D"</span>  <span class="c1"># half-width around the same date</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">normal_window_day</span> <span class="o">=</span> <span class="s2">"1h"</span>  <span class="c1"># half-width around the same clock time</span>
 
         <span class="c1"># incoming data</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">file_data</span> <span class="o">=</span> <span class="kc">None</span>
@@ -2267,6 +2272,16 @@
                 <span class="s2">"n_dates"</span><span class="p">:</span> <span class="mi">5</span><span class="p">,</span>
                 <span class="s2">"format_dates"</span><span class="p">:</span> <span class="s2">"%Y-%m-</span><span class="si">%d</span><span class="s2">"</span><span class="p">,</span>
                 <span class="s2">"include_eva"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+                <span class="c1"># threshold highlights</span>
+                <span class="s2">"threshold"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># None (off), a number or "mean"</span>
+                <span class="s2">"threshold_side"</span><span class="p">:</span> <span class="s2">"both"</span><span class="p">,</span>  <span class="c1"># "both", "above" or "below"</span>
+                <span class="s2">"threshold_step"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># None is solid, a number is a gradient</span>
+                <span class="s2">"color_above"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+                <span class="s2">"color_below"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+                <span class="s2">"cmap_above"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+                <span class="s2">"cmap_below"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+                <span class="s2">"threshold_label"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>  <span class="c1"># label T = value on the side panels</span>
+                <span class="s2">"color_by_side"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>  <span class="c1"># line in the colors of the sides</span>
                 <span class="c1"># stats locators</span>
                 <span class="s2">"x_stats"</span><span class="p">:</span> <span class="mf">0.73</span><span class="p">,</span>
                 <span class="s2">"x_stats_sep"</span><span class="p">:</span> <span class="mf">0.12</span><span class="p">,</span>
@@ -2337,7 +2352,7 @@
 <span class="sd">        ``data_legend``       ``False``            Show the legend of the data panel.</span>
 <span class="sd">        ``color_hist``        ``"tab:grey"``       Color of the histogram.</span>
 <span class="sd">        ``color_cdf``         ``"black"``          Color of the CDF.</span>
-<span class="sd">        ``color_mean``        ``"red"``            Color of the mean line.</span>
+<span class="sd">        ``color_mean``        ``"0.35"``           Color of the mean line.</span>
 <span class="sd">        ``color_mean_text``   None                 Color of the mean label. None is gray.</span>
 <span class="sd">        ``scheme_cmap``       ``"equal"``          Classes of the color map: ``"equal"``, ``"quantiles"`` or other schemes of :func:`plans.stochastic.binning.get_bins`.</span>
 <span class="sd">        ``n_classes_cmap``    ``5``                Number of classes of the color map.</span>
@@ -2345,11 +2360,11 @@
 <span class="sd">        ``alpha``             ``1``                Opacity of the line.</span>
 <span class="sd">        ``alpha_hist``        ``1``                Opacity of the histogram.</span>
 <span class="sd">        ``alpha_cdf``         ``1``                Opacity of the CDF.</span>
-<span class="sd">        ``range``             None                 Range of the y axis, as ``[low, high]``. None is set from the data.</span>
+<span class="sd">        ``range``             None                 Range of the y axis, as ``[low, high]``, shared by all panels. None is set from the data.</span>
 <span class="sd">        ``range_x``           None                 Range of the x axis, as ``[low, high]``. None is the time span with ``pad_x``.</span>
 <span class="sd">        ``plot_mean``         ``True``             Show the mean line.</span>
 <span class="sd">        ``plot_mean_data``    ``False``            Show the mean line also on the data panel.</span>
-<span class="sd">        ``linestyle_mean``    ``"solid"``          Line style of the mean.</span>
+<span class="sd">        ``linestyle_mean``    ``"dashed"``         Line style of the mean.</span>
 <span class="sd">        ``pad_mean``          ``1``                Spaces between the mean label and its line.</span>
 <span class="sd">        ``plot_mean_label``   ``True``             Show the mean label.</span>
 <span class="sd">        ``hist_density``      ``True``             Not in use.</span>
@@ -2390,6 +2405,15 @@
 <span class="sd">        ``n_dates``           ``5``                Number of date ticks, evenly spaced in time. None chooses them automatically.</span>
 <span class="sd">        ``format_dates``      ``"%Y-%m-%d"``       Format of the date labels.</span>
 <span class="sd">        ``include_eva``       ``False``            Show the annual maxima and their model. Needs the extreme values analysis.</span>
+<span class="sd">        ``threshold``         None                 Threshold of the highlights: a number, or ``"mean"`` for the mean of the series. None is off. A number is also drawn on the histogram and CDF, and an automatic ``range`` stretches to show it.</span>
+<span class="sd">        ``threshold_side``    ``"both"``           Side of the highlights: ``"both"``, ``"above"`` or ``"below"``.</span>
+<span class="sd">        ``threshold_step``    None                 Height of the bands of a gradient fill, in units of the variable. None is a solid fill.</span>
+<span class="sd">        ``color_above``       None                 Color of the fill above the threshold. Solid fills take it first; gradients go from white to it if there is no ``cmap_above``.</span>
+<span class="sd">        ``color_below``       None                 Color of the fill below the threshold, as ``color_above``.</span>
+<span class="sd">        ``cmap_above``        None                 Color map of the fill above. Gradients take it first; solid fills take one shade if there is no ``color_above``. None is ``"Blues"``.</span>
+<span class="sd">        ``cmap_below``        None                 Color map of the fill below, as ``cmap_above``. None is ``"Reds"``.</span>
+<span class="sd">        ``threshold_label``   ``True``             Label a custom threshold as ``T = value`` on the histogram and CDF.</span>
+<span class="sd">        ``color_by_side``     ``False``            Draw the series line in a dark shade of each side, switching at the crossings. Else the line is dark gray.</span>
 <span class="sd">        ``gs_*``              auto                 Internal. Replaced by the shared grid of :mod:`plans.viewer`.</span>
 <span class="sd">        ====================  ===================  =====================================================================================================================</span>
 
@@ -2436,10 +2460,16 @@
         <span class="n">ax</span> <span class="o">=</span> <span class="n">axes</span><span class="p">[</span><span class="n">specs</span><span class="p">[</span><span class="s2">"ax_data"</span><span class="p">]]</span>
         <span class="n">ax</span><span class="o">.</span><span class="n">cla</span><span class="p">()</span>
 
+        <span class="n">threshold</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="k">if</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"layout"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"epochs"</span><span class="p">:</span>
+            <span class="c1"># the threshold is ignored here</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_plot_epochs</span><span class="p">(</span><span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">ax_legend</span><span class="o">=</span><span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">specs</span><span class="o">=</span><span class="n">specs</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="n">TimeSeries</span><span class="o">.</span><span class="n">plot_series</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">specs</span><span class="o">=</span><span class="n">specs</span><span class="p">)</span>
+            <span class="n">threshold</span> <span class="o">=</span> <span class="n">TimeSeries</span><span class="o">.</span><span class="n">get_threshold</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">specs</span><span class="o">=</span><span class="n">specs</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">threshold</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">TimeSeries</span><span class="o">.</span><span class="n">plot_series</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">specs</span><span class="o">=</span><span class="n">specs</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_plot_highlights</span><span class="p">(</span><span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">specs</span><span class="o">=</span><span class="n">specs</span><span class="p">,</span> <span class="n">threshold</span><span class="o">=</span><span class="n">threshold</span><span class="p">)</span>
 
         <span class="c1"># handle eva</span>
         <span class="c1"># ----------------------------------------------</span>
@@ -2505,6 +2535,29 @@
                 <span class="n">ax3</span><span class="o">.</span><span class="n">set_xscale</span><span class="p">(</span><span class="s2">"log"</span><span class="p">)</span>
                 <span class="n">ax3</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"T(X)"</span><span class="p">)</span>
 
+        <span class="c1"># shared y limits: the series panel leads, the side panels follow</span>
+        <span class="c1"># ----------------------------------------------</span>
+        <span class="k">if</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"layout"</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"epochs"</span><span class="p">:</span>
+            <span class="n">n_shared</span> <span class="o">=</span> <span class="mi">2</span> <span class="k">if</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"include_eva"</span><span class="p">]</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">eva</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="mi">3</span>
+            <span class="n">is_custom</span> <span class="o">=</span> <span class="n">threshold</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"threshold"</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"mean"</span>
+            <span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">get_ylim</span><span class="p">()</span>
+            <span class="c1"># stretch to a threshold out of the data, unless the range is the user's</span>
+            <span class="n">is_user_range</span> <span class="o">=</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"range"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span>
+                <span class="n">specs</span><span class="p">[</span><span class="s2">"range"</span><span class="p">]</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">view_specs_base</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"range"</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="n">is_custom</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_user_range</span><span class="p">:</span>
+                <span class="n">pad</span> <span class="o">=</span> <span class="mf">0.04</span> <span class="o">*</span> <span class="p">(</span><span class="n">high</span> <span class="o">-</span> <span class="n">low</span><span class="p">)</span>
+                <span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">low</span><span class="p">,</span> <span class="n">threshold</span> <span class="o">-</span> <span class="n">pad</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="n">high</span><span class="p">,</span> <span class="n">threshold</span> <span class="o">+</span> <span class="n">pad</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">ax_shared</span> <span class="ow">in</span> <span class="n">axes</span><span class="p">[:</span><span class="n">n_shared</span><span class="p">]:</span>
+                <span class="n">ax_shared</span><span class="o">.</span><span class="n">set_ylim</span><span class="p">(</span><span class="n">low</span><span class="p">,</span> <span class="n">high</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">is_custom</span><span class="p">:</span>
+                <span class="n">TimeSeries</span><span class="o">.</span><span class="n">plot_threshold_sides</span><span class="p">(</span>
+                    <span class="n">axes</span><span class="o">=</span><span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="n">n_shared</span><span class="p">],</span>
+                    <span class="n">threshold</span><span class="o">=</span><span class="n">threshold</span><span class="p">,</span>
+                    <span class="n">above_mean</span><span class="o">=</span><span class="n">threshold</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">varfield</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span>
+                    <span class="n">label</span><span class="o">=</span><span class="n">specs</span><span class="p">[</span><span class="s2">"threshold_label"</span><span class="p">],</span>
+                <span class="p">)</span>
+
         <span class="c1"># keep y grid lines off the x ticks</span>
         <span class="c1"># ----------------------------------------------</span>
         <span class="k">if</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"include_eva"</span><span class="p">]</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">eva</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -2527,6 +2580,314 @@
             <span class="k">return</span> <span class="n">fig</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">viewer</span><span class="o">.</span><span class="n">ship_fig</span><span class="p">(</span><span class="n">fig</span><span class="o">=</span><span class="n">fig</span><span class="p">,</span> <span class="n">show</span><span class="o">=</span><span class="n">show</span><span class="p">,</span> <span class="n">file_output</span><span class="o">=</span><span class="n">file_path</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="n">specs</span><span class="p">[</span><span class="s2">"dpi"</span><span class="p">])</span></div>
+
+
+<div class="viewcode-block" id="TimeSeries._plot_highlights">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeries._plot_highlights">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_plot_highlights</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ax</span><span class="p">,</span> <span class="n">specs</span><span class="p">,</span> <span class="n">threshold</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Plot the series with fills between it and the threshold, and the</span>
+<span class="sd">        threshold line. The line of the series is dark gray, unless set by the user.</span>
+
+<span class="sd">        :param ax: axis of the series</span>
+<span class="sd">        :type ax: :class:`matplotlib.axes.Axes`</span>
+<span class="sd">        :param specs: plot specification dictionary</span>
+<span class="sd">        :type specs: dict</span>
+<span class="sd">        :param threshold: value of the threshold</span>
+<span class="sd">        :type threshold: float</span>
+<span class="sd">        :return: None</span>
+<span class="sd">        :rtype: None</span>
+<span class="sd">        """</span>
+        <span class="n">sp</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">specs</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">sp</span><span class="p">[</span><span class="s2">"color"</span><span class="p">]</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">view_specs_base</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"color"</span><span class="p">):</span>
+            <span class="n">sp</span><span class="p">[</span><span class="s2">"color"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"0.15"</span>
+        <span class="k">if</span> <span class="n">sp</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"linewidth"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">sp</span><span class="p">[</span><span class="s2">"linewidth"</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">500</span> <span class="k">else</span> <span class="mf">0.9</span>
+        <span class="k">if</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"color_by_side"</span><span class="p">]:</span>
+            <span class="c1"># the panel is set up without the line, drawn after by sides</span>
+            <span class="n">sp</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">fill</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">fill_only</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">TimeSeries</span><span class="o">.</span><span class="n">plot_series</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">specs</span><span class="o">=</span><span class="n">sp</span><span class="p">)</span>
+        <span class="n">TimeSeries</span><span class="o">.</span><span class="n">plot_threshold_fill</span><span class="p">(</span>
+            <span class="n">data</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">specs</span><span class="o">=</span><span class="n">specs</span><span class="p">,</span> <span class="n">threshold</span><span class="o">=</span><span class="n">threshold</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"color_by_side"</span><span class="p">]:</span>
+            <span class="n">TimeSeries</span><span class="o">.</span><span class="n">plot_threshold_line</span><span class="p">(</span>
+                <span class="n">data</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">,</span>
+                <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span>
+                <span class="n">specs</span><span class="o">=</span><span class="n">specs</span><span class="p">,</span>
+                <span class="n">threshold</span><span class="o">=</span><span class="n">threshold</span><span class="p">,</span>
+                <span class="n">linewidth</span><span class="o">=</span><span class="n">sp</span><span class="p">[</span><span class="s2">"linewidth"</span><span class="p">],</span>
+            <span class="p">)</span>
+        <span class="c1"># the style of the line says what it is</span>
+        <span class="k">if</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"threshold"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"mean"</span><span class="p">:</span>
+            <span class="n">dc_line</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">"color"</span><span class="p">:</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"color_mean"</span><span class="p">],</span>
+                <span class="s2">"linestyle"</span><span class="p">:</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"linestyle_mean"</span><span class="p">],</span>
+            <span class="p">}</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">dc_line</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"color"</span><span class="p">:</span> <span class="s2">"black"</span><span class="p">,</span> <span class="s2">"linestyle"</span><span class="p">:</span> <span class="s2">"solid"</span><span class="p">}</span>
+        <span class="n">ax</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="n">threshold</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mf">1.2</span><span class="p">,</span> <span class="n">zorder</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="o">**</span><span class="n">dc_line</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="TimeSeries.plot_threshold_line">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeries.plot_threshold_line">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">plot_threshold_line</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">ax</span><span class="p">,</span> <span class="n">specs</span><span class="p">,</span> <span class="n">threshold</span><span class="p">,</span> <span class="n">linewidth</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Plot the series line in a dark shade of each side of the threshold,</span>
+<span class="sd">        switching exactly at the crossings. A side takes its color, else the</span>
+<span class="sd">        shade at 0.9 of its color map.</span>
+
+<span class="sd">        :param data: DataFrame of the series</span>
+<span class="sd">        :type data: :class:`pandas.DataFrame`</span>
+<span class="sd">        :param ax: axis to plot on</span>
+<span class="sd">        :type ax: :class:`matplotlib.axes.Axes`</span>
+<span class="sd">        :param specs: plot specification dictionary</span>
+<span class="sd">        :type specs: dict</span>
+<span class="sd">        :param threshold: value of the threshold</span>
+<span class="sd">        :type threshold: float</span>
+<span class="sd">        :param linewidth: width of the line</span>
+<span class="sd">        :type linewidth: float</span>
+<span class="sd">        :return: None</span>
+<span class="sd">        :rtype: None</span>
+<span class="sd">        """</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="n">mdates</span><span class="o">.</span><span class="n">date2num</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">specs</span><span class="p">[</span><span class="s2">"xvar"</span><span class="p">]])</span>
+        <span class="n">y</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">specs</span><span class="p">[</span><span class="s2">"yvar"</span><span class="p">]]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="c1"># the corners of steps, so the line keeps them</span>
+        <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">mpl</span><span class="o">.</span><span class="n">cbook</span><span class="o">.</span><span class="n">STEP_LOOKUP_MAP</span><span class="p">[</span><span class="n">specs</span><span class="p">[</span><span class="s2">"drawstyle"</span><span class="p">]</span> <span class="ow">or</span> <span class="s2">"default"</span><span class="p">](</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+        <span class="n">xf</span><span class="p">,</span> <span class="n">yf</span> <span class="o">=</span> <span class="n">TimeSeries</span><span class="o">.</span><span class="n">add_crossings</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="n">y</span><span class="p">,</span> <span class="n">levels</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">threshold</span><span class="p">]))</span>
+        <span class="n">tol</span> <span class="o">=</span> <span class="mf">1e-9</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="nb">abs</span><span class="p">(</span><span class="n">threshold</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">side</span><span class="p">,</span> <span class="n">default_cmap</span><span class="p">,</span> <span class="n">is_side</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="p">(</span><span class="s2">"above"</span><span class="p">,</span> <span class="s2">"Blues"</span><span class="p">,</span> <span class="n">yf</span> <span class="o">&gt;=</span> <span class="n">threshold</span> <span class="o">-</span> <span class="n">tol</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"below"</span><span class="p">,</span> <span class="s2">"Reds"</span><span class="p">,</span> <span class="n">yf</span> <span class="o">&lt;=</span> <span class="n">threshold</span> <span class="o">+</span> <span class="n">tol</span><span class="p">),</span>
+        <span class="p">):</span>
+            <span class="n">color</span> <span class="o">=</span> <span class="n">specs</span><span class="p">[</span><span class="sa">f</span><span class="s2">"color_</span><span class="si">{</span><span class="n">side</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">color</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">color</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">get_cmap</span><span class="p">(</span><span class="n">specs</span><span class="p">[</span><span class="sa">f</span><span class="s2">"cmap_</span><span class="si">{</span><span class="n">side</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span> <span class="ow">or</span> <span class="n">default_cmap</span><span class="p">)(</span><span class="mf">0.9</span><span class="p">)</span>
+            <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
+                <span class="n">mdates</span><span class="o">.</span><span class="n">num2date</span><span class="p">(</span><span class="n">xf</span><span class="p">),</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">is_side</span><span class="p">,</span> <span class="n">yf</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">),</span>
+                <span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span>
+                <span class="n">linewidth</span><span class="o">=</span><span class="n">linewidth</span><span class="p">,</span>
+                <span class="n">linestyle</span><span class="o">=</span><span class="n">specs</span><span class="p">[</span><span class="s2">"linestyle"</span><span class="p">],</span>
+                <span class="n">zorder</span><span class="o">=</span><span class="n">specs</span><span class="p">[</span><span class="s2">"zorder_data"</span><span class="p">],</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="TimeSeries.plot_threshold_sides">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeries.plot_threshold_sides">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">plot_threshold_sides</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="n">threshold</span><span class="p">,</span> <span class="n">above_mean</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Plot a custom threshold on the histogram and the CDF, as a solid black</span>
+<span class="sd">        line with the label ``T = value``.</span>
+
+<span class="sd">        :param axes: histogram and CDF axes</span>
+<span class="sd">        :type axes: list</span>
+<span class="sd">        :param threshold: value of the threshold</span>
+<span class="sd">        :type threshold: float</span>
+<span class="sd">        :param above_mean: place the label above the line, else below</span>
+<span class="sd">        :type above_mean: bool</span>
+<span class="sd">        :param label: show the label</span>
+<span class="sd">        :type label: bool</span>
+<span class="sd">        :return: None</span>
+<span class="sd">        :rtype: None</span>
+<span class="sd">        """</span>
+        <span class="c1"># labels away from the mean label, which sits at the right of the histogram</span>
+        <span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">ha</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="p">(</span><span class="mf">0.97</span><span class="p">,</span> <span class="mf">0.04</span><span class="p">),</span> <span class="p">(</span><span class="s2">"right"</span><span class="p">,</span> <span class="s2">"left"</span><span class="p">)):</span>
+            <span class="n">ax</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="n">threshold</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"black"</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mf">1.2</span><span class="p">,</span> <span class="n">zorder</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">label</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">ax</span><span class="o">.</span><span class="n">annotate</span><span class="p">(</span>
+                <span class="s2">"T = </span><span class="si">{:g}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">threshold</span><span class="p">),</span>
+                <span class="n">xy</span><span class="o">=</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">threshold</span><span class="p">),</span>
+                <span class="n">xycoords</span><span class="o">=</span><span class="n">ax</span><span class="o">.</span><span class="n">get_yaxis_transform</span><span class="p">(),</span>
+                <span class="n">xytext</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">3</span> <span class="k">if</span> <span class="n">above_mean</span> <span class="k">else</span> <span class="o">-</span><span class="mi">3</span><span class="p">),</span>
+                <span class="n">textcoords</span><span class="o">=</span><span class="s2">"offset points"</span><span class="p">,</span>
+                <span class="n">ha</span><span class="o">=</span><span class="n">ha</span><span class="p">,</span>
+                <span class="n">va</span><span class="o">=</span><span class="s2">"bottom"</span> <span class="k">if</span> <span class="n">above_mean</span> <span class="k">else</span> <span class="s2">"top"</span><span class="p">,</span>
+                <span class="o">**</span><span class="n">viewer</span><span class="o">.</span><span class="n">get_annotation_specs</span><span class="p">(),</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="TimeSeries.check_threshold">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeries.check_threshold">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">check_threshold</span><span class="p">(</span><span class="n">specs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Check the threshold specs. Raise a ValueError if one is not valid.</span>
+
+<span class="sd">        :param specs: plot specification dictionary</span>
+<span class="sd">        :type specs: dict</span>
+<span class="sd">        :return: None</span>
+<span class="sd">        :rtype: None</span>
+<span class="sd">        """</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"threshold"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">value</span> <span class="o">!=</span> <span class="s2">"mean"</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'threshold must be a number, "mean" or None'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"threshold_side"</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"both"</span><span class="p">,</span> <span class="s2">"above"</span><span class="p">,</span> <span class="s2">"below"</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'threshold_side must be "both", "above" or "below"'</span><span class="p">)</span>
+        <span class="n">step</span> <span class="o">=</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"threshold_step"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">step</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">step</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"threshold_step must be positive or None"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="TimeSeries.get_threshold">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeries.get_threshold">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_threshold</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">specs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the value of the threshold set in the specs, after checking them.</span>
+
+<span class="sd">        :param data: DataFrame of the series</span>
+<span class="sd">        :type data: :class:`pandas.DataFrame`</span>
+<span class="sd">        :param specs: plot specification dictionary</span>
+<span class="sd">        :type specs: dict</span>
+<span class="sd">        :return: the number, the mean of the series if ``"mean"``, or None if off</span>
+<span class="sd">        :rtype: float or None</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">specs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"threshold"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">TimeSeries</span><span class="o">.</span><span class="n">check_threshold</span><span class="p">(</span><span class="n">specs</span><span class="o">=</span><span class="n">specs</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"threshold"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"mean"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">specs</span><span class="p">[</span><span class="s2">"yvar"</span><span class="p">]]</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">specs</span><span class="p">[</span><span class="s2">"threshold"</span><span class="p">])</span></div>
+
+
+<div class="viewcode-block" id="TimeSeries.get_threshold_shades">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeries.get_threshold_shades">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_threshold_shades</span><span class="p">(</span><span class="n">color</span><span class="p">,</span> <span class="n">cmap</span><span class="p">,</span> <span class="n">default_cmap</span><span class="p">,</span> <span class="n">n_bands</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">gradient</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the colors of the fill of one side of the threshold. Each fill type</span>
+<span class="sd">        uses its own setting first: a solid fill takes the color, else one shade</span>
+<span class="sd">        of the color map; a gradient takes the color map, else white to the color.</span>
+
+<span class="sd">        :param color: color of the side, or None</span>
+<span class="sd">        :type color: str</span>
+<span class="sd">        :param cmap: name of the color map of the side, or None</span>
+<span class="sd">        :type cmap: str</span>
+<span class="sd">        :param default_cmap: color map used if both are None</span>
+<span class="sd">        :type default_cmap: str</span>
+<span class="sd">        :param n_bands: number of bands of a gradient</span>
+<span class="sd">        :type n_bands: int</span>
+<span class="sd">        :param gradient: get the shades of a gradient, lightest first</span>
+<span class="sd">        :type gradient: bool</span>
+<span class="sd">        :return: colors of the bands, from the threshold outward</span>
+<span class="sd">        :rtype: list</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">gradient</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">color</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">return</span> <span class="p">[</span><span class="n">color</span><span class="p">]</span>
+            <span class="k">return</span> <span class="p">[</span><span class="n">plt</span><span class="o">.</span><span class="n">get_cmap</span><span class="p">(</span><span class="n">cmap</span> <span class="ow">or</span> <span class="n">default_cmap</span><span class="p">)(</span><span class="mf">0.7</span><span class="p">)]</span>
+        <span class="k">if</span> <span class="n">cmap</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">color</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">ramp</span> <span class="o">=</span> <span class="n">mcolors</span><span class="o">.</span><span class="n">LinearSegmentedColormap</span><span class="o">.</span><span class="n">from_list</span><span class="p">(</span><span class="s2">"ramp"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"white"</span><span class="p">,</span> <span class="n">color</span><span class="p">])</span>
+            <span class="k">return</span> <span class="p">[</span><span class="n">ramp</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.25</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">n_bands</span><span class="p">)]</span>
+        <span class="n">colormap</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">get_cmap</span><span class="p">(</span><span class="n">cmap</span> <span class="ow">or</span> <span class="n">default_cmap</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">colormap</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.95</span><span class="p">,</span> <span class="n">n_bands</span><span class="p">)]</span></div>
+
+
+<div class="viewcode-block" id="TimeSeries.add_crossings">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeries.add_crossings">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_crossings</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">levels</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Add the points where a line crosses each level, so fills end exactly</span>
+<span class="sd">        there. Segments with a missing end are left as they are.</span>
+
+<span class="sd">        :param x: x values of the line</span>
+<span class="sd">        :type x: :class:`numpy.ndarray`</span>
+<span class="sd">        :param y: y values of the line, with NaN for gaps</span>
+<span class="sd">        :type y: :class:`numpy.ndarray`</span>
+<span class="sd">        :param levels: levels to cross</span>
+<span class="sd">        :type levels: :class:`numpy.ndarray`</span>
+<span class="sd">        :return: x and y values with the crossings, in order</span>
+<span class="sd">        :rtype: tuple</span>
+<span class="sd">        """</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">y</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">y</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
+        <span class="n">is_valid</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">b</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">a</span> <span class="o">!=</span> <span class="n">b</span><span class="p">)</span>
+        <span class="c1"># each point sorts by its position along the line</span>
+        <span class="n">ls_keys</span><span class="p">,</span> <span class="n">ls_x</span><span class="p">,</span> <span class="n">ls_y</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)],</span> <span class="p">[</span><span class="n">x</span><span class="p">],</span> <span class="p">[</span><span class="n">y</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">level</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">levels</span><span class="p">):</span>
+            <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
+                <span class="n">u</span> <span class="o">=</span> <span class="p">(</span><span class="n">level</span> <span class="o">-</span> <span class="n">a</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">b</span> <span class="o">-</span> <span class="n">a</span><span class="p">)</span>
+            <span class="n">is_cross</span> <span class="o">=</span> <span class="n">is_valid</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">u</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">u</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="n">i</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">is_cross</span><span class="p">)</span>
+            <span class="n">ls_keys</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="n">u</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+            <span class="n">ls_x</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="n">u</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">]))</span>
+            <span class="n">ls_y</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">i</span><span class="p">),</span> <span class="n">level</span><span class="p">))</span>
+        <span class="n">vct_order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">ls_keys</span><span class="p">),</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"stable"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">ls_x</span><span class="p">)[</span><span class="n">vct_order</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">ls_y</span><span class="p">)[</span><span class="n">vct_order</span><span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="TimeSeries.plot_threshold_fill">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeries.plot_threshold_fill">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">plot_threshold_fill</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">ax</span><span class="p">,</span> <span class="n">specs</span><span class="p">,</span> <span class="n">threshold</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Fill between the threshold and the series, on the side set by</span>
+<span class="sd">        ``threshold_side``. With a ``threshold_step``, the fill is a gradient of</span>
+<span class="sd">        horizontal bands of that height, lightest near the threshold. Fills</span>
+<span class="sd">        follow the draw style of the line and do not bridge gaps.</span>
+
+<span class="sd">        :param data: DataFrame of the series</span>
+<span class="sd">        :type data: :class:`pandas.DataFrame`</span>
+<span class="sd">        :param ax: axis to plot on</span>
+<span class="sd">        :type ax: :class:`matplotlib.axes.Axes`</span>
+<span class="sd">        :param specs: plot specification dictionary</span>
+<span class="sd">        :type specs: dict</span>
+<span class="sd">        :param threshold: value of the threshold</span>
+<span class="sd">        :type threshold: float</span>
+<span class="sd">        :return: None</span>
+<span class="sd">        :rtype: None</span>
+<span class="sd">        """</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="n">mdates</span><span class="o">.</span><span class="n">date2num</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">specs</span><span class="p">[</span><span class="s2">"xvar"</span><span class="p">]])</span>
+        <span class="n">y</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">specs</span><span class="p">[</span><span class="s2">"yvar"</span><span class="p">]]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">y</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="c1"># the corners of steps, so the fill follows them</span>
+        <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">mpl</span><span class="o">.</span><span class="n">cbook</span><span class="o">.</span><span class="n">STEP_LOOKUP_MAP</span><span class="p">[</span><span class="n">specs</span><span class="p">[</span><span class="s2">"drawstyle"</span><span class="p">]</span> <span class="ow">or</span> <span class="s2">"default"</span><span class="p">](</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+
+        <span class="c1"># bands of the gradient from the threshold outward, the same on both sides</span>
+        <span class="n">reach</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmax</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">y</span> <span class="o">-</span> <span class="n">threshold</span><span class="p">))</span>
+        <span class="n">step</span> <span class="o">=</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"threshold_step"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">step</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">n_bands</span><span class="p">,</span> <span class="n">width</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="n">reach</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">n_bands</span><span class="p">,</span> <span class="n">width</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">reach</span> <span class="o">/</span> <span class="n">step</span><span class="p">))),</span> <span class="n">step</span>
+        <span class="n">vct_off</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n_bands</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">width</span>
+        <span class="n">xf</span><span class="p">,</span> <span class="n">yf</span> <span class="o">=</span> <span class="n">TimeSeries</span><span class="o">.</span><span class="n">add_crossings</span><span class="p">(</span>
+            <span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="n">y</span><span class="p">,</span> <span class="n">levels</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">threshold</span> <span class="o">+</span> <span class="n">vct_off</span><span class="p">,</span> <span class="n">threshold</span> <span class="o">-</span> <span class="n">vct_off</span><span class="p">])</span>
+        <span class="p">)</span>
+        <span class="k">for</span> <span class="n">sign</span><span class="p">,</span> <span class="n">side</span><span class="p">,</span> <span class="n">default_cmap</span> <span class="ow">in</span> <span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="s2">"above"</span><span class="p">,</span> <span class="s2">"Blues"</span><span class="p">),</span> <span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="s2">"below"</span><span class="p">,</span> <span class="s2">"Reds"</span><span class="p">)):</span>
+            <span class="k">if</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"threshold_side"</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="n">side</span><span class="p">,</span> <span class="s2">"both"</span><span class="p">):</span>
+                <span class="k">continue</span>
+            <span class="n">ls_shades</span> <span class="o">=</span> <span class="n">TimeSeries</span><span class="o">.</span><span class="n">get_threshold_shades</span><span class="p">(</span>
+                <span class="n">color</span><span class="o">=</span><span class="n">specs</span><span class="p">[</span><span class="sa">f</span><span class="s2">"color_</span><span class="si">{</span><span class="n">side</span><span class="si">}</span><span class="s2">"</span><span class="p">],</span>
+                <span class="n">cmap</span><span class="o">=</span><span class="n">specs</span><span class="p">[</span><span class="sa">f</span><span class="s2">"cmap_</span><span class="si">{</span><span class="n">side</span><span class="si">}</span><span class="s2">"</span><span class="p">],</span>
+                <span class="n">default_cmap</span><span class="o">=</span><span class="n">default_cmap</span><span class="p">,</span>
+                <span class="n">n_bands</span><span class="o">=</span><span class="n">n_bands</span><span class="p">,</span>
+                <span class="n">gradient</span><span class="o">=</span><span class="n">step</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">vct_d</span> <span class="o">=</span> <span class="n">sign</span> <span class="o">*</span> <span class="p">(</span><span class="n">yf</span> <span class="o">-</span> <span class="n">threshold</span><span class="p">)</span>  <span class="c1"># distance to the threshold, on this side</span>
+            <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_bands</span><span class="p">):</span>
+                <span class="n">vct_top</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">vct_d</span><span class="p">,</span> <span class="n">k</span> <span class="o">*</span> <span class="n">width</span><span class="p">,</span> <span class="p">(</span><span class="n">k</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">width</span><span class="p">)</span>
+                <span class="n">ax</span><span class="o">.</span><span class="n">fill_between</span><span class="p">(</span>
+                    <span class="n">xf</span><span class="p">,</span>
+                    <span class="n">threshold</span> <span class="o">+</span> <span class="n">sign</span> <span class="o">*</span> <span class="n">k</span> <span class="o">*</span> <span class="n">width</span><span class="p">,</span>
+                    <span class="n">threshold</span> <span class="o">+</span> <span class="n">sign</span> <span class="o">*</span> <span class="n">vct_top</span><span class="p">,</span>
+                    <span class="n">where</span><span class="o">=</span><span class="n">vct_d</span> <span class="o">&gt;=</span> <span class="n">k</span> <span class="o">*</span> <span class="n">width</span><span class="p">,</span>
+                    <span class="n">color</span><span class="o">=</span><span class="n">ls_shades</span><span class="p">[</span><span class="n">k</span><span class="p">],</span>
+                    <span class="n">linewidth</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                    <span class="n">zorder</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span>  <span class="c1"># below the lines</span>
+                <span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
 
 
 <div class="viewcode-block" id="TimeSeries._plot_epochs">
@@ -2845,7 +3206,8 @@
 <span class="sd">            this method (colors, labels, layout, and the contents of</span>
 <span class="sd">            ``specs`` are all written into</span>
 <span class="sd">            ``ts_first.view_specs``/``ts_second.view_specs``). If you</span>
-<span class="sd">            need the originals preserved, pass copies.</span>
+<span class="sd">            need the originals preserved, pass copies. The ``threshold``</span>
+<span class="sd">            is set to None, as comparisons have no highlights.</span>
 
 <span class="sd">        :Example:</span>
 
@@ -2860,7 +3222,7 @@
 
         <span class="n">specs</span><span class="p">[</span><span class="s2">"layout"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"mini"</span>
         <span class="n">specs</span><span class="p">[</span><span class="s2">"data_legend"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
-        <span class="n">specs</span><span class="p">[</span><span class="s2">"linestyle_mean"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"dashed"</span>
+        <span class="n">specs</span><span class="p">[</span><span class="s2">"threshold"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># no highlights in comparisons</span>
         <span class="n">specs</span><span class="p">[</span><span class="s2">"alpha_hist"</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.75</span>
         <span class="n">specs</span><span class="p">[</span><span class="s2">"alpha_cdf"</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
 
@@ -2898,12 +3260,10 @@
         <span class="c1"># colors are the same from data</span>
         <span class="n">ts1</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"color_hist"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ts1</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"color"</span><span class="p">]</span>
         <span class="n">ts1</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"color_cdf"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ts1</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"color"</span><span class="p">]</span>
-        <span class="n">ts1</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"color_mean"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ts1</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"color"</span><span class="p">]</span>
 
         <span class="n">ts2</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"color"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ts2</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"color"</span><span class="p">]</span>
         <span class="n">ts2</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"color_hist"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ts2</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"color"</span><span class="p">]</span>
         <span class="n">ts2</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"color_cdf"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ts2</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"color"</span><span class="p">]</span>
-        <span class="n">ts2</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"color_mean"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ts2</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"color"</span><span class="p">]</span>
 
         <span class="c1"># label is the name</span>
         <span class="n">ts1</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"data_label"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ts1</span><span class="o">.</span><span class="n">name</span>
@@ -3384,35 +3744,280 @@
         <span class="p">}</span></div>
 
 
+<div class="viewcode-block" id="TimeSeries._get_half_width">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeries._get_half_width">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_half_width</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">units</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Parse a window such as ``"15D"`` or ``"1h"``, in the given units only.</span>
+<span class="sd">        """</span>
+        <span class="n">match</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(\d+)(</span><span class="si">{}</span><span class="s2">)"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="s2">"|"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">units</span><span class="p">)),</span> <span class="nb">str</span><span class="p">(</span><span class="n">text</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">match</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"</span><span class="si">{}</span><span class="s2"> takes </span><span class="si">{}</span><span class="s2">, e.g. '2</span><span class="si">{}</span><span class="s2">'"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="s2">" or "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">units</span><span class="p">),</span> <span class="n">units</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">Timedelta</span><span class="p">(</span><span class="n">text</span><span class="p">)</span></div>
+
+
 <div class="viewcode-block" id="TimeSeries.get_anomaly">
 <a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeries.get_anomaly">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_anomaly</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Get the anomalies of the series relative to the normal of a reference</span>
-<span class="sd">        normal period. See :meth:`get_normal`.</span>
+<span class="sd">        Get the anomalies of the series relative to time-of-year normals.</span>
 
-<span class="sd">        The normal is a single value, so sub-yearly series keep their cycle in the</span>
-<span class="sd">        anomalies. Aggregate them first if that is not wanted.</span>
+<span class="sd">        For each value, the normal is the mean of the reference records within</span>
+<span class="sd">        ``normal_window`` of the same date, in any year, and within</span>
+<span class="sd">        ``normal_window_day`` of the same clock time; ``sd`` is their sample</span>
+<span class="sd">        standard deviation. Both windows are inclusive and wrap around the year</span>
+<span class="sd">        and midnight. So monthly series get calendar-month normals, yearly series</span>
+<span class="sd">        one normal, and finer series a smooth one.</span>
 
-<span class="sd">        :param start: [optional] first date of the reference normal period.</span>
-<span class="sd">            Default is the first record.</span>
+<span class="sd">        The reference records are those inside ``normal_period`` (None is the</span>
+<span class="sd">        whole record). A date-only end includes the whole day.</span>
+
+<span class="sd">        **Attributes** of the normals:</span>
+
+<span class="sd">        - ``normal_period``: reference period as ``(start, end)``. None is the</span>
+<span class="sd">          whole record.</span>
+<span class="sd">        - ``normal_window``: half-width around the same date, in ``D`` or ``W``</span>
+<span class="sd">          only, e.g. ``"15D"``. None gives one normal for all records.</span>
+<span class="sd">        - ``normal_window_day``: half-width around the same clock time, in ``h``</span>
+<span class="sd">          or ``min`` only, e.g. ``"1h"``. None pools all hours.</span>
+
+<span class="sd">        A wider window blends neighbors on purpose, e.g. ``"45D"`` on monthly</span>
+<span class="sd">        data. Calendar-month steps on daily data are not offered: aggregate to</span>
+<span class="sd">        monthly first.</span>
+
+<span class="sd">        **Usage**</span>
+
+<span class="sd">        &gt;&gt;&gt; ts.normal_period = ("1991-01-01", "2020-12-31")</span>
+<span class="sd">        &gt;&gt;&gt; ts.view_anomaly("standard")</span>
+<span class="sd">        &gt;&gt;&gt; ts.get_anomaly().to_csv("anomaly.csv", sep=";", index=False)</span>
+
+<span class="sd">        .. warning::</span>
+
+<span class="sd">            No methodological check is made: the time step is never checked</span>
+<span class="sd">            and no variable is blocked. Check that the method suits the data.</span>
+
+<span class="sd">            - The relative anomaly of a temperature in Celsius is misleading, as</span>
+<span class="sd">              its zero is arbitrary. Prefer the standard anomaly, or use Kelvin.</span>
+<span class="sd">            - Averaging z-scores or percentages does not give those of a coarser</span>
+<span class="sd">              step: aggregate first, then compute.</span>
+<span class="sd">            - Hourly rain and other sparse variables may give extreme or blank</span>
+<span class="sd">              values.</span>
+<span class="sd">            - Yearly values with scattered dates (e.g. annual maxima on the day</span>
+<span class="sd">              they occurred) are split by season: set ``normal_window = None``.</span>
+
+<span class="sd">        :param start: [optional] first date of the reference period. Wins over</span>
+<span class="sd">            ``normal_period``.</span>
 <span class="sd">        :type start: str or :class:`pandas.Timestamp`</span>
-<span class="sd">        :param end: [optional] last date of the reference normal period.</span>
-<span class="sd">            Default is the last record.</span>
+<span class="sd">        :param end: [optional] last date of the reference period. Wins over</span>
+<span class="sd">            ``normal_period``.</span>
 <span class="sd">        :type end: str or :class:`pandas.Timestamp`</span>
-<span class="sd">        :return: all records, with the columns ``anomaly`` (value minus mean),</span>
-<span class="sd">            ``anomaly_rel`` (anomaly over mean, NaN when the mean is not positive)</span>
-<span class="sd">            and ``zscore`` (anomaly over the standard deviation)</span>
+<span class="sd">        :return: all records, sorted by date, with the columns ``anomaly`` (value</span>
+<span class="sd">            minus normal), ``anomaly_rel`` (percent of the absolute normal, NaN if</span>
+<span class="sd">            the normal is 0), ``zscore`` (anomaly over ``sd``, NaN if ``sd`` is 0),</span>
+<span class="sd">            ``normal`` and ``sd``. All are NaN with fewer than 2 reference values.</span>
 <span class="sd">        :rtype: :class:`pandas.DataFrame`</span>
 <span class="sd">        """</span>
-        <span class="n">dc_normal</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_normal</span><span class="p">(</span><span class="n">start</span><span class="o">=</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="n">end</span><span class="p">)</span>
-        <span class="n">mean</span><span class="p">,</span> <span class="n">sd</span> <span class="o">=</span> <span class="n">dc_normal</span><span class="p">[</span><span class="s2">"mean"</span><span class="p">],</span> <span class="n">dc_normal</span><span class="p">[</span><span class="s2">"sd"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"There is no data"</span><span class="p">)</span>
         <span class="n">df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">[[</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">varfield</span><span class="p">]]</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="n">by</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">)</span>
         <span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="n">df</span><span class="p">[</span><span class="s2">"anomaly"</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">varfield</span><span class="p">]</span> <span class="o">-</span> <span class="n">mean</span>
-        <span class="n">df</span><span class="p">[</span><span class="s2">"anomaly_rel"</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">"anomaly"</span><span class="p">]</span> <span class="o">/</span> <span class="n">mean</span> <span class="k">if</span> <span class="n">mean</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
-        <span class="n">df</span><span class="p">[</span><span class="s2">"zscore"</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">"anomaly"</span><span class="p">]</span> <span class="o">/</span> <span class="n">sd</span> <span class="k">if</span> <span class="n">sd</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+        <span class="n">dates</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">]</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">varfield</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+
+        <span class="c1"># REFERENCE</span>
+        <span class="c1"># -------------------------------------------------------------------</span>
+        <span class="n">period</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">normal_period</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">normal_period</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">start</span> <span class="o">=</span> <span class="n">period</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">start</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">start</span>
+        <span class="n">end</span> <span class="o">=</span> <span class="n">period</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">end</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">end</span>
+        <span class="n">is_ref</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">notna</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">start</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">is_ref</span> <span class="o">&amp;=</span> <span class="n">dates</span> <span class="o">&gt;=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="p">(</span><span class="n">start</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">end</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">end</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="p">(</span><span class="n">end</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">end</span> <span class="o">==</span> <span class="n">end</span><span class="o">.</span><span class="n">normalize</span><span class="p">():</span>  <span class="c1"># a date includes the whole day</span>
+                <span class="n">end</span> <span class="o">=</span> <span class="n">end</span> <span class="o">+</span> <span class="n">pd</span><span class="o">.</span><span class="n">Timedelta</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="n">pd</span><span class="o">.</span><span class="n">Timedelta</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="s2">"ns"</span><span class="p">)</span>
+            <span class="n">is_ref</span> <span class="o">&amp;=</span> <span class="n">dates</span> <span class="o">&lt;=</span> <span class="n">end</span>
+
+        <span class="c1"># KEYS of date (day of a leap year) and clock time (minutes)</span>
+        <span class="c1"># -------------------------------------------------------------------</span>
+        <span class="n">n_size</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">normal_window</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># one normal for everything</span>
+            <span class="n">vct_date</span><span class="p">,</span> <span class="n">vct_clock</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_size</span><span class="p">,</span> <span class="nb">int</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_size</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span>
+            <span class="n">half_date</span><span class="p">,</span> <span class="n">half_clock</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">half_date</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_half_width</span><span class="p">(</span>
+                <span class="n">text</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">normal_window</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="p">(</span><span class="s2">"D"</span><span class="p">,</span> <span class="s2">"W"</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"normal_window"</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">days</span>
+            <span class="n">vct_cum</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">31</span><span class="p">,</span> <span class="mi">29</span><span class="p">,</span> <span class="mi">31</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">31</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">31</span><span class="p">,</span> <span class="mi">31</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">31</span><span class="p">,</span> <span class="mi">30</span><span class="p">])</span>
+            <span class="n">vct_date</span> <span class="o">=</span> <span class="n">vct_cum</span><span class="p">[</span><span class="n">dates</span><span class="o">.</span><span class="n">dt</span><span class="o">.</span><span class="n">month</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">dates</span><span class="o">.</span><span class="n">dt</span><span class="o">.</span><span class="n">day</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
+            <span class="n">vct_clock</span> <span class="o">=</span> <span class="p">(</span><span class="n">dates</span><span class="o">.</span><span class="n">dt</span><span class="o">.</span><span class="n">hour</span> <span class="o">*</span> <span class="mi">60</span> <span class="o">+</span> <span class="n">dates</span><span class="o">.</span><span class="n">dt</span><span class="o">.</span><span class="n">minute</span><span class="p">)</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
+            <span class="n">half_clock</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">normal_window_day</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># all hours pooled</span>
+                <span class="n">vct_clock</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_size</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">half_clock</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_get_half_width</span><span class="p">(</span>
+                        <span class="n">text</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">normal_window_day</span><span class="p">,</span>
+                        <span class="n">units</span><span class="o">=</span><span class="p">(</span><span class="s2">"h"</span><span class="p">,</span> <span class="s2">"min"</span><span class="p">),</span>
+                        <span class="n">name</span><span class="o">=</span><span class="s2">"normal_window_day"</span><span class="p">,</span>
+                    <span class="p">)</span><span class="o">.</span><span class="n">total_seconds</span><span class="p">()</span>
+                    <span class="o">/</span> <span class="mi">60</span>
+                <span class="p">)</span>
+
+        <span class="c1"># SUMS of the reference by cell, then over the windows</span>
+        <span class="c1"># -------------------------------------------------------------------</span>
+        <span class="n">u_date</span><span class="p">,</span> <span class="n">i_date</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">vct_date</span><span class="p">,</span> <span class="n">return_inverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">u_clock</span><span class="p">,</span> <span class="n">i_clock</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">vct_clock</span><span class="p">,</span> <span class="n">return_inverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="c1"># centered values keep the precision of the sums of squares</span>
+        <span class="n">offset</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="n">is_ref</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="k">if</span> <span class="n">is_ref</span><span class="o">.</span><span class="n">any</span><span class="p">()</span> <span class="k">else</span> <span class="mf">0.0</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="p">(</span><span class="n">values</span> <span class="o">-</span> <span class="n">offset</span><span class="p">)</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
+        <span class="n">is_ref</span> <span class="o">=</span> <span class="n">is_ref</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
+        <span class="n">cells</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">3</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">u_date</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">u_clock</span><span class="p">)))</span>
+        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">w</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">((</span><span class="n">np</span><span class="o">.</span><span class="n">ones_like</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="n">x</span><span class="p">,</span> <span class="n">x</span><span class="o">**</span><span class="mi">2</span><span class="p">)):</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">add</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">cells</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="p">(</span><span class="n">i_date</span><span class="p">[</span><span class="n">is_ref</span><span class="p">],</span> <span class="n">i_clock</span><span class="p">[</span><span class="n">is_ref</span><span class="p">]),</span> <span class="n">w</span><span class="p">[</span><span class="n">is_ref</span><span class="p">])</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">get_near</span><span class="p">(</span><span class="n">keys</span><span class="p">,</span> <span class="n">half</span><span class="p">,</span> <span class="n">cycle</span><span class="p">):</span>
+            <span class="n">d</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">keys</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">-</span> <span class="n">keys</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:])</span>
+            <span class="k">return</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">cycle</span> <span class="o">-</span> <span class="n">d</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">half</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+
+        <span class="n">near_date</span> <span class="o">=</span> <span class="n">get_near</span><span class="p">(</span><span class="n">keys</span><span class="o">=</span><span class="n">u_date</span><span class="p">,</span> <span class="n">half</span><span class="o">=</span><span class="n">half_date</span><span class="p">,</span> <span class="n">cycle</span><span class="o">=</span><span class="mi">366</span><span class="p">)</span>
+        <span class="n">near_clock</span> <span class="o">=</span> <span class="n">get_near</span><span class="p">(</span><span class="n">keys</span><span class="o">=</span><span class="n">u_clock</span><span class="p">,</span> <span class="n">half</span><span class="o">=</span><span class="n">half_clock</span><span class="p">,</span> <span class="n">cycle</span><span class="o">=</span><span class="mi">1440</span><span class="p">)</span>
+        <span class="n">n</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="n">ss</span> <span class="o">=</span> <span class="p">(</span><span class="n">near_date</span> <span class="o">@</span> <span class="n">c</span> <span class="o">@</span> <span class="n">near_clock</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cells</span><span class="p">)</span>
+        <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
+            <span class="n">mean</span> <span class="o">=</span> <span class="n">s</span> <span class="o">/</span> <span class="n">n</span>
+            <span class="n">sd</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">ss</span> <span class="o">-</span> <span class="n">n</span> <span class="o">*</span> <span class="n">mean</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))</span>
+        <span class="n">mean</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">n</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">mean</span><span class="p">)</span>
+        <span class="n">sd</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">n</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">sd</span><span class="p">)</span>
+
+        <span class="c1"># ANOMALIES</span>
+        <span class="c1"># -------------------------------------------------------------------</span>
+        <span class="n">normal</span> <span class="o">=</span> <span class="n">mean</span><span class="p">[</span><span class="n">i_date</span><span class="p">,</span> <span class="n">i_clock</span><span class="p">]</span> <span class="o">+</span> <span class="n">offset</span>
+        <span class="n">sd</span> <span class="o">=</span> <span class="n">sd</span><span class="p">[</span><span class="n">i_date</span><span class="p">,</span> <span class="n">i_clock</span><span class="p">]</span>
+        <span class="c1"># round-off of a constant reference</span>
+        <span class="n">sd</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">sd</span> <span class="o">&lt;=</span> <span class="mf">1e-7</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">normal</span><span class="p">)),</span> <span class="mi">0</span><span class="p">,</span> <span class="n">sd</span><span class="p">)</span>
+        <span class="n">diff</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span> <span class="o">-</span> <span class="n">normal</span>
+        <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
+            <span class="n">df</span><span class="p">[</span><span class="s2">"anomaly"</span><span class="p">]</span> <span class="o">=</span> <span class="n">diff</span>
+            <span class="n">df</span><span class="p">[</span><span class="s2">"anomaly_rel"</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span>
+                <span class="n">normal</span> <span class="o">==</span> <span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="mi">100</span> <span class="o">*</span> <span class="n">diff</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">normal</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">df</span><span class="p">[</span><span class="s2">"zscore"</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">sd</span> <span class="o">==</span> <span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">diff</span> <span class="o">/</span> <span class="n">sd</span><span class="p">)</span>
+        <span class="n">df</span><span class="p">[</span><span class="s2">"normal"</span><span class="p">]</span> <span class="o">=</span> <span class="n">normal</span>
+        <span class="n">df</span><span class="p">[</span><span class="s2">"sd"</span><span class="p">]</span> <span class="o">=</span> <span class="n">sd</span>
         <span class="k">return</span> <span class="n">df</span></div>
+
+
+<div class="viewcode-block" id="TimeSeries.get_anomaly_series">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeries.get_anomaly_series">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_anomaly_series</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"absolute"</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the anomalies of :meth:`get_anomaly` as a new plain</span>
+<span class="sd">        :class:`TimeSeries`, ready to view: threshold at 0 on both sides, blue</span>
+<span class="sd">        above and red below, and a gradient with steps of 0.5 for ``"standard"``.</span>
+<span class="sd">        Its ``view_specs`` can be changed before the view.</span>
+
+<span class="sd">        :param kind: ``"absolute"`` (units of the variable), ``"relative"``</span>
+<span class="sd">            (percent) or ``"standard"`` (z-score)</span>
+<span class="sd">        :type kind: str</span>
+<span class="sd">        :return: series of anomalies, with the name and variable of this one</span>
+<span class="sd">        :rtype: :class:`TimeSeries`</span>
+<span class="sd">        """</span>
+        <span class="n">dc_kinds</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"absolute"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"anomaly"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">units</span><span class="p">),</span>
+            <span class="s2">"relative"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"anomaly_rel"</span><span class="p">,</span> <span class="s2">"%"</span><span class="p">),</span>
+            <span class="s2">"standard"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"zscore"</span><span class="p">,</span> <span class="s2">"z-score"</span><span class="p">),</span>
+        <span class="p">}</span>
+        <span class="k">if</span> <span class="n">kind</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">dc_kinds</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"kind must be one of </span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">repr</span><span class="p">,</span> <span class="n">dc_kinds</span><span class="p">)))</span>
+            <span class="p">)</span>
+        <span class="n">field</span><span class="p">,</span> <span class="n">units</span> <span class="o">=</span> <span class="n">dc_kinds</span><span class="p">[</span><span class="n">kind</span><span class="p">]</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_anomaly_style_series</span><span class="p">(</span>
+            <span class="n">df</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">get_anomaly</span><span class="p">(),</span>
+            <span class="n">field</span><span class="o">=</span><span class="n">field</span><span class="p">,</span>
+            <span class="n">units</span><span class="o">=</span><span class="n">units</span><span class="p">,</span>
+            <span class="n">title</span><span class="o">=</span><span class="s2">"Anomaly (</span><span class="si">{}</span><span class="s2">) | </span><span class="si">{}</span><span class="s2"> | </span><span class="si">{}</span><span class="s2"> (</span><span class="si">{}</span><span class="s2">) | Reference </span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+                <span class="n">kind</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">varname</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">varalias</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_period_text</span><span class="p">()</span>
+            <span class="p">),</span>
+            <span class="n">step</span><span class="o">=</span><span class="mf">0.5</span> <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"standard"</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="TimeSeries._get_period_text">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeries._get_period_text">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_period_text</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the reference period as ``"start to end"``, with the record ends</span>
+<span class="sd">        where ``normal_period`` is None.</span>
+<span class="sd">        """</span>
+        <span class="n">period</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">normal_period</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">normal_period</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">ls_dates</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="p">(</span><span class="n">d</span> <span class="k">if</span> <span class="n">d</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">default</span><span class="p">)</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s2">"%Y-%m-</span><span class="si">%d</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">d</span><span class="p">,</span> <span class="n">default</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">period</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_range_datetime</span><span class="p">())</span>
+        <span class="p">]</span>
+        <span class="k">return</span> <span class="s2">"</span><span class="si">{}</span><span class="s2"> to </span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="o">*</span><span class="n">ls_dates</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="TimeSeries._get_anomaly_style_series">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeries._get_anomaly_style_series">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_anomaly_style_series</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">df</span><span class="p">,</span> <span class="n">field</span><span class="p">,</span> <span class="n">units</span><span class="p">,</span> <span class="n">title</span><span class="p">,</span> <span class="n">step</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get a plain series of a field of ``df``, with the name and variable of</span>
+<span class="sd">        this one, and the view presets of anomalies: threshold at 0 on both</span>
+<span class="sd">        sides, line colored by side and no threshold label.</span>
+<span class="sd">        """</span>
+        <span class="n">ts</span> <span class="o">=</span> <span class="n">TimeSeries</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="p">)</span>
+        <span class="n">ts</span><span class="o">.</span><span class="n">varname</span><span class="p">,</span> <span class="n">ts</span><span class="o">.</span><span class="n">varalias</span><span class="p">,</span> <span class="n">ts</span><span class="o">.</span><span class="n">varfield</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">varname</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">varalias</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">varfield</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">ts</span><span class="o">.</span><span class="n">units</span> <span class="o">=</span> <span class="n">units</span>
+        <span class="n">ts</span><span class="o">.</span><span class="n">set_data</span><span class="p">(</span>
+            <span class="n">input_df</span><span class="o">=</span><span class="n">df</span><span class="p">[[</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">,</span> <span class="n">field</span><span class="p">]],</span>
+            <span class="n">input_dtfield</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">,</span>
+            <span class="n">input_varfield</span><span class="o">=</span><span class="n">field</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">ts</span><span class="o">.</span><span class="n">view_specs</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="s2">"title"</span><span class="p">:</span> <span class="n">title</span><span class="p">,</span>
+                <span class="s2">"threshold"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+                <span class="s2">"threshold_side"</span><span class="p">:</span> <span class="s2">"both"</span><span class="p">,</span>
+                <span class="s2">"threshold_step"</span><span class="p">:</span> <span class="n">step</span><span class="p">,</span>
+                <span class="s2">"threshold_label"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+                <span class="s2">"color_by_side"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+            <span class="p">}</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">ts</span></div>
+
+
+<div class="viewcode-block" id="TimeSeries.view_anomaly">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeries.view_anomaly">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">view_anomaly</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"absolute"</span><span class="p">,</span> <span class="n">show</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">return_fig</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        View the anomalies of the series, from :meth:`get_anomaly_series`. The</span>
+<span class="sd">        line is blue above zero and red below. Histogram and CDF show the zero</span>
+<span class="sd">        line and the mean: with a reference period shorter than the record, the</span>
+<span class="sd">        gap between them is the shift.</span>
+
+<span class="sd">        :param kind: ``"absolute"``, ``"relative"`` or ``"standard"``</span>
+<span class="sd">        :type kind: str</span>
+<span class="sd">        :param show: option for showing instead of saving</span>
+<span class="sd">        :type show: bool</span>
+<span class="sd">        :param return_fig: option for returning the figure object</span>
+<span class="sd">        :type return_fig: bool</span>
+<span class="sd">        :return: figure object if ``return_fig`` is True, else None</span>
+<span class="sd">        :rtype: :class:`matplotlib.figure.Figure` or None</span>
+<span class="sd">        """</span>
+        <span class="n">ts</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_anomaly_series</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="n">kind</span><span class="p">)</span>
+        <span class="n">ts</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"folder"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"folder"</span><span class="p">]</span>
+        <span class="n">ts</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"filename"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"</span><span class="si">{}</span><span class="s2">_anomaly_</span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"filename"</span><span class="p">],</span> <span class="n">kind</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">ts</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">show</span><span class="o">=</span><span class="n">show</span><span class="p">,</span> <span class="n">return_fig</span><span class="o">=</span><span class="n">return_fig</span><span class="p">)</span></div>
 </div>
 
 
@@ -3902,6 +4507,8 @@
             <span class="s2">"histtype"</span><span class="p">:</span> <span class="s2">"bar"</span><span class="p">,</span>  <span class="c1"># "step" draws outlines only</span>
             <span class="s2">"bins"</span><span class="p">:</span> <span class="mi">30</span><span class="p">,</span>  <span class="c1"># common bins for all histograms</span>
             <span class="s2">"plot_mean"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+            <span class="s2">"color_mean"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># None keeps the one of each series</span>
+            <span class="s2">"linestyle_mean"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
             <span class="s2">"legend"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
             <span class="c1"># background series (large collections or highlight mode)</span>
             <span class="s2">"highlight"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>  <span class="c1"># list of names drawn in color</span>
@@ -4373,7 +4980,6 @@
                     <span class="s2">"color"</span><span class="p">:</span> <span class="n">color</span><span class="p">,</span>
                     <span class="s2">"color_hist"</span><span class="p">:</span> <span class="n">color</span><span class="p">,</span>
                     <span class="s2">"color_cdf"</span><span class="p">:</span> <span class="n">color</span><span class="p">,</span>
-                    <span class="s2">"color_mean"</span><span class="p">:</span> <span class="n">color</span><span class="p">,</span>
                     <span class="s2">"data_label"</span><span class="p">:</span> <span class="n">label</span> <span class="k">if</span> <span class="n">is_fore</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
                     <span class="s2">"data_legend"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
                     <span class="s2">"linewidth"</span><span class="p">:</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"linewidth"</span><span class="p">],</span>
@@ -4395,7 +5001,6 @@
                     <span class="c1"># mean lines without labels</span>
                     <span class="s2">"plot_mean"</span><span class="p">:</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"plot_mean"</span><span class="p">],</span>
                     <span class="s2">"plot_mean_label"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
-                    <span class="s2">"linestyle_mean"</span><span class="p">:</span> <span class="s2">"dashed"</span><span class="p">,</span>
                     <span class="s2">"zorder_data"</span><span class="p">:</span> <span class="n">zorder</span><span class="p">,</span>
                     <span class="s2">"zorder_histh"</span><span class="p">:</span> <span class="n">zorder</span><span class="p">,</span>
                     <span class="s2">"zorder_cdf"</span><span class="p">:</span> <span class="n">zorder</span><span class="p">,</span>
@@ -4411,6 +5016,7 @@
                         <span class="s2">"plot_mean"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
                     <span class="p">}</span>
                 <span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_set_mean_specs</span><span class="p">(</span><span class="n">sp</span><span class="o">=</span><span class="n">sp</span><span class="p">,</span> <span class="n">specs</span><span class="o">=</span><span class="n">specs</span><span class="p">)</span>
             <span class="c1"># no rows: the panel is still set up, but without the line</span>
             <span class="n">is_hidden</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">is_fore</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"plot_background"</span><span class="p">]</span>
             <span class="n">df_series</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">iloc</span><span class="p">[:</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">is_hidden</span> <span class="k">else</span> <span class="n">ts</span><span class="o">.</span><span class="n">data</span>
@@ -4437,6 +5043,19 @@
 
         <span class="n">viewer</span><span class="o">.</span><span class="n">clear_xticks</span><span class="p">(</span><span class="n">axes</span><span class="o">=</span><span class="n">axes</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_set_series_legend</span><span class="p">(</span><span class="n">axes</span><span class="o">=</span><span class="n">axes</span><span class="p">,</span> <span class="n">specs</span><span class="o">=</span><span class="n">specs</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="TimeSeriesCollection._set_mean_specs">
+<a class="viewcode-back" href="../../../generated/plans.datasets.core.html#plans.datasets.core.TimeSeriesCollection._set_mean_specs">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_set_mean_specs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sp</span><span class="p">,</span> <span class="n">specs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Set the mean line of a series from the collection specs, if given there.</span>
+<span class="sd">        Otherwise the series keeps its own.</span>
+<span class="sd">        """</span>
+        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"color_mean"</span><span class="p">,</span> <span class="s2">"linestyle_mean"</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">specs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">sp</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">specs</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
         <span class="k">return</span> <span class="kc">None</span></div>
 
 
@@ -4557,16 +5176,15 @@
                         <span class="p">{</span>
                             <span class="s2">"color_hist"</span><span class="p">:</span> <span class="n">color</span><span class="p">,</span>
                             <span class="s2">"color_cdf"</span><span class="p">:</span> <span class="n">color</span><span class="p">,</span>
-                            <span class="s2">"color_mean"</span><span class="p">:</span> <span class="n">color</span><span class="p">,</span>
                             <span class="s2">"bins"</span><span class="p">:</span> <span class="n">vct_bins</span><span class="p">,</span>
                             <span class="s2">"bins_density"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
                             <span class="s2">"alpha_hist"</span><span class="p">:</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"alpha_hist"</span><span class="p">],</span>
                             <span class="s2">"histtype"</span><span class="p">:</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"histtype"</span><span class="p">],</span>
                             <span class="s2">"plot_mean"</span><span class="p">:</span> <span class="n">specs</span><span class="p">[</span><span class="s2">"plot_mean"</span><span class="p">],</span>
                             <span class="s2">"plot_mean_label"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
-                            <span class="s2">"linestyle_mean"</span><span class="p">:</span> <span class="s2">"dashed"</span><span class="p">,</span>
                         <span class="p">}</span>
                     <span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_set_mean_specs</span><span class="p">(</span><span class="n">sp</span><span class="o">=</span><span class="n">sp</span><span class="p">,</span> <span class="n">specs</span><span class="o">=</span><span class="n">specs</span><span class="p">)</span>
                 <span class="n">TimeSeries</span><span class="o">.</span><span class="n">plot_series</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">ts</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">ax_series</span><span class="p">,</span> <span class="n">specs</span><span class="o">=</span><span class="n">sp</span><span class="p">)</span>
 
                 <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">ls_lateral</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
@@ -4707,6 +5325,8 @@
 <span class="sd">        ``histtype``               ``"bar"``        Type of overlaid histograms. ``"step"`` draws outlines only.</span>
 <span class="sd">        ``bins``                   ``30``           Number of common bins of overlaid histograms.</span>
 <span class="sd">        ``plot_mean``              ``True``         Show mean lines on overlaid histograms and CDFs.</span>
+<span class="sd">        ``color_mean``             None             Color of the mean lines. None keeps the one of each series.</span>
+<span class="sd">        ``linestyle_mean``         None             Line style of the mean lines. None keeps the one of each series.</span>
 <span class="sd">        ``legend``                 ``True``         Show the legend of overlaid series.</span>
 <span class="sd">        ``highlight``              None             Names of the series drawn in color, in the ``series`` layouts.</span>
 <span class="sd">        ``plot_background``        ``True``         Show the background lines on the series panel.</span>
@@ -5431,6 +6051,8 @@
 <span class="sd">        ``histtype``               ``"bar"``          Type of overlaid histograms. ``"step"`` draws outlines only.</span>
 <span class="sd">        ``bins``                   ``30``             Number of common bins of overlaid histograms.</span>
 <span class="sd">        ``plot_mean``              ``True``           Show mean lines on overlaid histograms and CDFs.</span>
+<span class="sd">        ``color_mean``             None               Color of the mean lines. None keeps the one of each series.</span>
+<span class="sd">        ``linestyle_mean``         None               Line style of the mean lines. None keeps the one of each series.</span>
 <span class="sd">        ``legend``                 ``True``           Show the legend of overlaid series.</span>
 <span class="sd">        ``highlight``              None               Names of the series drawn in color, in the ``series`` layouts.</span>
 <span class="sd">        ``plot_background``        ``True``           Show the background lines on the series panel.</span>
@@ -5863,6 +6485,8 @@
 <span class="sd">        ``histtype``               ``"bar"``        Type of overlaid histograms. ``"step"`` draws outlines only.</span>
 <span class="sd">        ``bins``                   ``30``           Number of common bins of overlaid histograms.</span>
 <span class="sd">        ``plot_mean``              ``True``         Show mean lines on overlaid histograms and CDFs.</span>
+<span class="sd">        ``color_mean``             None             Color of the mean lines. None keeps the one of each series.</span>
+<span class="sd">        ``linestyle_mean``         None             Line style of the mean lines. None keeps the one of each series.</span>
 <span class="sd">        ``legend``                 ``True``         Show the legend of overlaid series.</span>
 <span class="sd">        ``highlight``              None             Names of the series drawn in color, in the ``series`` layouts.</span>
 <span class="sd">        ``plot_background``        ``True``         Show the background lines on the series panel.</span>
@@ -6173,6 +6797,8 @@
 <span class="sd">        ``histtype``               ``"bar"``          Type of overlaid histograms. ``"step"`` draws outlines only.</span>
 <span class="sd">        ``bins``                   ``30``             Number of common bins of overlaid histograms.</span>
 <span class="sd">        ``plot_mean``              ``True``           Show mean lines on overlaid histograms and CDFs.</span>
+<span class="sd">        ``color_mean``             None               Color of the mean lines. None keeps the one of each series.</span>
+<span class="sd">        ``linestyle_mean``         None               Line style of the mean lines. None keeps the one of each series.</span>
 <span class="sd">        ``legend``                 ``True``           Show the legend of overlaid series.</span>
 <span class="sd">        ``highlight``              None               Names of the series drawn in color, in the ``series`` layouts.</span>
 <span class="sd">        ``plot_background``        ``True``           Show the background lines on the series panel.</span>

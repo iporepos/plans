@@ -47,3 +47,8 @@
    :toctree: generated
 
    plans.stochastic.arma
+
+.. autosummary::
+   :toctree: generated
+
+   plans.stochastic.indices

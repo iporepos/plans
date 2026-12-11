@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" data-theme="light">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Time Series - Thresholds, anomalies and indices &#8212; plans 1.0.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "light";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../_static/documentation_options.js?v=8d563738"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'tutorials/timeseries_14_anomalies';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="author" title="About these documents" href="../about.html" />
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Visualizations - Basics" href="visuals_01.html" />
+    <link rel="prev" title="Time Series - Synthetic series" href="timeseries_13_synthetic.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="light">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+    
+    <img src="https://github.com/iporepos/plans-assets/blob/main/docs/figs/logo.jpg?raw=true" class="logo__image only-light" alt=""/>
+    <img src="https://github.com/iporepos/plans-assets/blob/main/docs/figs/logo.jpg?raw=true" class="logo__image only-dark pst-js-only" alt=""/>
+  
+  
+    <p class="title logo__title">plans</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../index.html">
+    Home
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../about.html">
+    About
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../userguide.html">
+    User Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../api.html">
+    API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../development.html">
+    Development
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/iporepos/plans" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../index.html">
+    Home
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../about.html">
+    About
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../userguide.html">
+    User Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../api.html">
+    API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../development.html">
+    Development
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/iporepos/plans" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../files.html">Files</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../files.html">Files</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../data_structures.html">Data Structures</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../files_index.html">Files Index</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1"><a class="reference internal" href="../projects.html">Projects</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../variables.html">Variables</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../statistics.html">Statistics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../flags.html">Flags</a></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../examples.html">Examples</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="project_01.html">Projects - Basics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="univar_01.html">Univariate data - Basics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="univar_02_plots.html">Univariate data - Plots</a></li>
+<li class="toctree-l2"><a class="reference internal" href="univar_03_geo.html">Univariate data - Geospatial</a></li>
+<li class="toctree-l2"><a class="reference internal" href="databases_01.html">Databases - Basics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="databases_02_semispatial.html">Databases - Station networks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="databases_03_spatial.html">Databases - Spatial</a></li>
+<li class="toctree-l2"><a class="reference internal" href="databases_04_lab.html">Databases - Laboratory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="databases_05_hydrology.html">Databases - Hydrology</a></li>
+<li class="toctree-l2"><a class="reference internal" href="databases_06_dense.html">Databases - Dense series</a></li>
+<li class="toctree-l2"><a class="reference internal" href="bivar_01.html">Bivariate data - Basics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="bivar_02_models.html">Bivariate data - Models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="stochastic_01_arma.html">Stochastic series - AR(1) generator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="timeseries_01.html">Time Series - Basics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="timeseries_05_compare.html">Time Series - Comparing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="timeseries_02_upscale.html">Time Series - Upscaling</a></li>
+<li class="toctree-l2"><a class="reference internal" href="timeseries_06_downscale.html">Time Series - Downscaling</a></li>
+<li class="toctree-l2"><a class="reference internal" href="timeseries_03_gaps.html">Time Series - Gaps and epochs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="timeseries_04_standardize.html">Time Series - Standardizing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="timeseries_07_collection.html">Time Series - Collections</a></li>
+<li class="toctree-l2"><a class="reference internal" href="timeseries_08_cluster.html">Time Series - Clusters</a></li>
+<li class="toctree-l2"><a class="reference internal" href="timeseries_09_cluster_large.html">Time Series - Large Clusters</a></li>
+<li class="toctree-l2"><a class="reference internal" href="timeseries_10_ensemble.html">Time Series - Ensembles</a></li>
+<li class="toctree-l2"><a class="reference internal" href="timeseries_11_seasonal.html">Time Series - Seasonal ensembles</a></li>
+<li class="toctree-l2"><a class="reference internal" href="timeseries_12_collection_views.html">Time Series - Collection visuals</a></li>
+<li class="toctree-l2"><a class="reference internal" href="timeseries_13_synthetic.html">Time Series - Synthetic series</a></li>
+<li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">Time Series - Thresholds, anomalies and indices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="visuals_01.html">Visualizations - Basics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="raster_01.html">Raster data - Basics</a></li>
+</ul>
+</details></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../userguide.html" class="nav-link">User Guide</a></li>
+    
+    
+    <li class="breadcrumb-item"><a href="../examples.html" class="nav-link">Examples</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Time Series - Thresholds, anomalies and indices</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="time-series-thresholds-anomalies-and-indices">
+<h1>Time Series - Thresholds, anomalies and indices<a class="headerlink" href="#time-series-thresholds-anomalies-and-indices" title="Link to this heading">#</a></h1>
+<p>How far a series sits from a reference can be shown in three ways in <code class="docutils literal notranslate"><span class="pre">plans</span></code>: <strong>highlights</strong> against a fixed threshold, <strong>anomalies</strong> against the normal of the same time of the year, and <strong>standardized indices</strong> such as SPI and SRI, which turn monthly sums into the quantiles of a fitted distribution.</p>
+<p>Covered here:</p>
+<ul class="simple">
+<li><p>Highlights above and below a threshold</p></li>
+<li><p>Gradient bands</p></li>
+<li><p>Anomalies and their reference period</p></li>
+<li><p>The SPI of a rain series</p></li>
+<li><p>Saving and reusing the fits</p></li>
+<li><p>The SRI of a discharge series</p></li>
+</ul>
+<div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p>Check out the <a class="reference internal" href="timeseries_01.html"><span class="doc">Time Series - Basics</span></a> tutorial first. <code class="docutils literal notranslate"><span class="pre">view_specs</span></code> work as there.</p>
+</div>
+<section id="notebook-setup">
+<h2>Notebook setup<a class="headerlink" href="#notebook-setup" title="Link to this heading">#</a></h2>
+<p>For users running this tutorial as a Jupyter Notebook, this cell must be executed first:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+
+<span class="c1"># Install `plans` in `google.colab`.</span>
+<span class="c1"># Use `pip install plans` for other environments.</span>
+
+<span class="k">if</span> <span class="s2">"google.colab"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">modules</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">system</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="si">}</span><span class="s2"> -m pip install -q plans"</span><span class="p">)</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">plans.datasets</span><span class="w"> </span><span class="kn">import</span> <span class="n">DischargeSeries</span><span class="p">,</span> <span class="n">RainSeries</span><span class="p">,</span> <span class="n">TemperatureSeries</span>
+
+<span class="c1"># This avoids warnings related to uninstalled fonts</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s1">'matplotlib.font_manager'</span><span class="p">)</span><span class="o">.</span><span class="n">setLevel</span><span class="p">(</span><span class="n">logging</span><span class="o">.</span><span class="n">ERROR</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="highlights-above-and-below-a-threshold">
+<h2>Highlights above and below a threshold<a class="headerlink" href="#highlights-above-and-below-a-threshold" title="Link to this heading">#</a></h2>
+<p>Here is a synthetic daily temperature series of 10 years. Setting <code class="docutils literal notranslate"><span class="pre">view_specs[&quot;threshold&quot;]</span></code> fills the area between the series and the threshold. The value <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code> uses the mean of the series:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">ts</span> <span class="o">=</span> <span class="n">TemperatureSeries</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Sim"</span><span class="p">)</span>
+<span class="n">ts</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">start</span><span class="o">=</span><span class="s2">"2010-01-01"</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">"2019-12-31"</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="n">ts</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"threshold"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"mean"</span>
+<span class="n">ts</span><span class="o">.</span><span class="n">view</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../_images/c141f3970a900f066865b9b84b922f419362e8e63c0c6b63b080d153e868bdd4.png" src="../_images/c141f3970a900f066865b9b84b922f419362e8e63c0c6b63b080d153e868bdd4.png" />
+</div>
+</div>
+<p>The series line turns dark gray, so the fills stand out. The fills end exactly where the line crosses the threshold, and they do not bridge gaps. The three panels always share the same y limits, so a value can be read across them.</p>
+<p>The default colors are blue above and red below, which suits rain and flow: more water is blue, a deficit is red. Temperature reads the other way round, since hot days call for a warm color. <code class="docutils literal notranslate"><span class="pre">color_above</span></code> and <code class="docutils literal notranslate"><span class="pre">color_below</span></code> set the fill colors, and <code class="docutils literal notranslate"><span class="pre">color</span></code> the series line. A line color you set is kept; only the default one turns gray.</p>
+<p>A number sets a custom threshold. It is drawn as a solid black line, and the histogram and CDF panels show it too, labeled as <code class="docutils literal notranslate"><span class="pre">T</span> <span class="pre">=</span> <span class="pre">value</span></code>. If the threshold is outside the data, the automatic <code class="docutils literal notranslate"><span class="pre">range</span></code> stretches to show it. Here, <code class="docutils literal notranslate"><span class="pre">threshold_side</span></code> keeps the hot days above 25 C only, with a red fill under a dark red line:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">ts</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"threshold"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">25</span>
+<span class="n">ts</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"threshold_side"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"above"</span>
+<span class="n">ts</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"color_above"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"tab:red"</span>
+<span class="n">ts</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"color"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"darkred"</span>
+<span class="n">ts</span><span class="o">.</span><span class="n">view</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../_images/23709178db8faccc085d881c68df32ef07a23aecadaa82425ac1a776b1d59986.png" src="../_images/23709178db8faccc085d881c68df32ef07a23aecadaa82425ac1a776b1d59986.png" />
+</div>
+</div>
+</section>
+<section id="gradient-bands">
+<h2>Gradient bands<a class="headerlink" href="#gradient-bands" title="Link to this heading">#</a></h2>
+<p>With <code class="docutils literal notranslate"><span class="pre">threshold_step</span></code>, the fill becomes bands of that height, darker as they get farther from the threshold. The color maps are set by <code class="docutils literal notranslate"><span class="pre">cmap_above</span></code> and <code class="docutils literal notranslate"><span class="pre">cmap_below</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;Blues&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;Reds&quot;</span></code> by default). For temperature, swap them, so the bands grow redder on hot days and bluer on cold ones:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">ts</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"threshold"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">25</span>
+<span class="n">ts</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"threshold_side"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"both"</span>
+<span class="n">ts</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"threshold_step"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">2</span>
+<span class="n">ts</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"cmap_above"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"Reds"</span>
+<span class="n">ts</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"cmap_below"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"Blues"</span>
+<span class="n">ts</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"color_by_side"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+<span class="n">ts</span><span class="o">.</span><span class="n">view</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../_images/80ce8dd3af431d24c020e629905f94dc53f7b465ef3f1028318862ef7bcd0bb2.png" src="../_images/80ce8dd3af431d24c020e629905f94dc53f7b465ef3f1028318862ef7bcd0bb2.png" />
+</div>
+</div>
+<p>Gradients take the color maps first: <code class="docutils literal notranslate"><span class="pre">color_above</span></code> is still set, but <code class="docutils literal notranslate"><span class="pre">cmap_above</span></code> wins. Any matplotlib color map name works. With <code class="docutils literal notranslate"><span class="pre">color_by_side</span></code>, the line itself takes a dark shade of each side, switching where it crosses the threshold, so it ignores <code class="docutils literal notranslate"><span class="pre">color</span></code>. Set <code class="docutils literal notranslate"><span class="pre">threshold</span></code> back to None to turn the highlights off. The <code class="docutils literal notranslate"><span class="pre">epochs</span></code> layout and comparisons between series ignore it.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">ts</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"threshold"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="anomalies">
+<h2>Anomalies<a class="headerlink" href="#anomalies" title="Link to this heading">#</a></h2>
+<p>A single threshold hides the seasons: a warm winter day may still be below the mean of the year. An <strong>anomaly</strong> compares each value with the <strong>normal</strong> of its time of the year instead. Three attributes set the normals:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">normal_period</span></code>: the reference period as <code class="docutils literal notranslate"><span class="pre">(start,</span> <span class="pre">end)</span></code>. None is the whole record.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">normal_window</span></code>: half-width around the same date in any year, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;15D&quot;</span></code>. Monthly series get calendar-month normals.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">normal_window_day</span></code>: half-width around the same clock time, for series finer than daily.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">.get_anomaly()</span></code> returns all records with the anomaly, the relative anomaly (percent of the normal), the z-score and the normal itself:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">ts</span><span class="o">.</span><span class="n">normal_period</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"2010-01-01"</span><span class="p">,</span> <span class="s2">"2016-12-31"</span><span class="p">)</span>
+<span class="n">ts</span><span class="o">.</span><span class="n">normal_window</span> <span class="o">=</span> <span class="s2">"15D"</span>
+
+<span class="n">df</span> <span class="o">=</span> <span class="n">ts</span><span class="o">.</span><span class="n">get_anomaly</span><span class="p">()</span>
+<span class="n">df</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>datetime</th>
+      <th>tas</th>
+      <th>anomaly</th>
+      <th>anomaly_rel</th>
+      <th>zscore</th>
+      <th>normal</th>
+      <th>sd</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>2010-01-01</td>
+      <td>28.224126</td>
+      <td>0.265225</td>
+      <td>0.948624</td>
+      <td>0.220872</td>
+      <td>27.958901</td>
+      <td>1.200809</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>2010-01-02</td>
+      <td>28.956747</td>
+      <td>0.957880</td>
+      <td>3.421137</td>
+      <td>0.801848</td>
+      <td>27.998867</td>
+      <td>1.194590</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>2010-01-03</td>
+      <td>28.971946</td>
+      <td>0.951288</td>
+      <td>3.394952</td>
+      <td>0.799540</td>
+      <td>28.020658</td>
+      <td>1.189794</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>2010-01-04</td>
+      <td>27.277332</td>
+      <td>-0.741172</td>
+      <td>-2.645294</td>
+      <td>-0.620210</td>
+      <td>28.018503</td>
+      <td>1.195034</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>2010-01-05</td>
+      <td>28.377288</td>
+      <td>0.406250</td>
+      <td>1.452395</td>
+      <td>0.322761</td>
+      <td>27.971038</td>
+      <td>1.258672</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">.view_anomaly()</span></code> draws the series of one of them, with <code class="docutils literal notranslate"><span class="pre">kind</span></code> as <code class="docutils literal notranslate"><span class="pre">&quot;absolute&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;relative&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;standard&quot;</span></code>. The line is blue above zero and red below, and the title names the reference period. The standard anomaly also gets bands of 0.5:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">ts</span><span class="o">.</span><span class="n">view_anomaly</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="s2">"standard"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../_images/061cd7a19993e09269f255b07367738195b12cf622f79db3ebca683a0a7a6007.png" src="../_images/061cd7a19993e09269f255b07367738195b12cf622f79db3ebca683a0a7a6007.png" />
+</div>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>No check is made on the variable. A relative anomaly of a temperature in Celsius is misleading, because its zero is arbitrary: prefer the standard anomaly. Also, averaging z-scores or percents does not give those of a coarser step: aggregate first, then get the anomaly.</p>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">.get_anomaly_series()</span></code> returns the same series as a <code class="docutils literal notranslate"><span class="pre">TimeSeries</span></code>, to change its <code class="docutils literal notranslate"><span class="pre">view_specs</span></code> or use its other methods.</p>
+</section>
+<section id="the-spi-of-a-rain-series">
+<h2>The SPI of a rain series<a class="headerlink" href="#the-spi-of-a-rain-series" title="Link to this heading">#</a></h2>
+<p>Rain is skewed and often zero, so its z-scores are hard to read. The <strong>Standardized Precipitation Index</strong> (SPI) sums the rain over <code class="docutils literal notranslate"><span class="pre">scale</span></code> months, fits a distribution per calendar month and maps each sum to the standard normal quantile of its probability. An SPI of -2 is then about as rare as a z-score of -2, for any month and any climate.</p>
+<p>Here is a daily rain series of 30 years. <code class="docutils literal notranslate"><span class="pre">.get_spi()</span></code> returns a monthly table with the totals, their sums over <code class="docutils literal notranslate"><span class="pre">scale</span></code> months and the index. The sum and index columns end with <code class="docutils literal notranslate"><span class="pre">_&lt;scale&gt;</span></code>, so a table keeps the scale it was made with, and tables of other scales can sit side by side:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">rain</span> <span class="o">=</span> <span class="n">RainSeries</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Rain"</span><span class="p">)</span>
+<span class="n">rain</span><span class="o">.</span><span class="n">generator_specs</span><span class="p">[</span><span class="s2">"remainder_sd"</span><span class="p">]</span> <span class="o">=</span> <span class="mf">4.0</span>
+<span class="n">rain</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">start</span><span class="o">=</span><span class="s2">"1981-01-01"</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">"2010-12-31"</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="n">rain</span><span class="o">.</span><span class="n">normal_period</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"1981-01-01"</span><span class="p">,</span> <span class="s2">"2000-12-31"</span><span class="p">)</span>
+<span class="n">df_spi</span> <span class="o">=</span> <span class="n">rain</span><span class="o">.</span><span class="n">get_spi</span><span class="p">(</span><span class="n">scale</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">df_spi</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>datetime</th>
+      <th>ppt</th>
+      <th>ppt_acc_3</th>
+      <th>spi_3</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>1981-01-01</td>
+      <td>311.872881</td>
+      <td>NaN</td>
+      <td>NaN</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>1981-02-01</td>
+      <td>217.562450</td>
+      <td>NaN</td>
+      <td>NaN</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>1981-03-01</td>
+      <td>130.456886</td>
+      <td>659.892216</td>
+      <td>-0.670751</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>1981-04-01</td>
+      <td>86.235257</td>
+      <td>434.254593</td>
+      <td>-0.769259</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>1981-05-01</td>
+      <td>78.000436</td>
+      <td>294.692579</td>
+      <td>0.382629</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p>The first two months have no 3-month sum, so their index is blank. Months below <code class="docutils literal notranslate"><span class="pre">min_coverage</span></code> (by default, all of the month) are blank too.</p>
+<p><code class="docutils literal notranslate"><span class="pre">.view_spi()</span></code> draws the index in the style of the standard anomaly:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">rain</span><span class="o">.</span><span class="n">view_spi</span><span class="p">(</span><span class="n">scale</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../_images/3302e6112bda80c05f7bbcb7c1ab999f59ba154ededfe2f7e4dcff776123dfc3.png" src="../_images/3302e6112bda80c05f7bbcb7c1ab999f59ba154ededfe2f7e4dcff776123dfc3.png" />
+</div>
+</div>
+<p>Rain uses a gamma distribution, fitted with its location at zero. Zeros are counted apart, so dry months get a valid index. Other choices are <code class="docutils literal notranslate"><span class="pre">&quot;lognormal&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;pearson3&quot;</span></code>, through <code class="docutils literal notranslate"><span class="pre">distribution</span></code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>Indices usually want 30 years of reference data, but no minimum is enforced. Values beyond about +/-3 extrapolate the fitted curve, and indices are clipped to +/-5.</p>
+</div>
+</section>
+<section id="saving-and-reusing-the-fits">
+<h2>Saving and reusing the fits<a class="headerlink" href="#saving-and-reusing-the-fits" title="Link to this heading">#</a></h2>
+<p>Each call stores the fit of its scale. <code class="docutils literal notranslate"><span class="pre">.get_standard_index_params()</span></code> shows the parameters, one row per calendar month:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">rain</span><span class="o">.</span><span class="n">get_standard_index_params</span><span class="p">(</span><span class="n">scale</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>scale</th>
+      <th>month</th>
+      <th>distribution</th>
+      <th>n</th>
+      <th>p_zero</th>
+      <th>shape</th>
+      <th>loc</th>
+      <th>dist_scale</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>3</td>
+      <td>1</td>
+      <td>gamma</td>
+      <td>19</td>
+      <td>0.0</td>
+      <td>336.551601</td>
+      <td>0.0</td>
+      <td>2.081024</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>3</td>
+      <td>2</td>
+      <td>gamma</td>
+      <td>19</td>
+      <td>0.0</td>
+      <td>200.367724</td>
+      <td>0.0</td>
+      <td>3.952210</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>3</td>
+      <td>3</td>
+      <td>gamma</td>
+      <td>20</td>
+      <td>0.0</td>
+      <td>177.349864</td>
+      <td>0.0</td>
+      <td>3.922252</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>3</td>
+      <td>4</td>
+      <td>gamma</td>
+      <td>20</td>
+      <td>0.0</td>
+      <td>111.786306</td>
+      <td>0.0</td>
+      <td>4.194481</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>3</td>
+      <td>5</td>
+      <td>gamma</td>
+      <td>20</td>
+      <td>0.0</td>
+      <td>75.913804</td>
+      <td>0.0</td>
+      <td>3.732415</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p>To compare new data with the same reference, save the fits to a JSON file and load them in another series. With <code class="docutils literal notranslate"><span class="pre">refit=False</span></code>, the stored fit is applied instead of a new one:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">file</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">(),</span> <span class="s2">"spi_fits.json"</span><span class="p">)</span>
+<span class="n">rain</span><span class="o">.</span><span class="n">save_index_params</span><span class="p">(</span><span class="n">file</span><span class="o">=</span><span class="n">file</span><span class="p">)</span>
+
+<span class="n">recent</span> <span class="o">=</span> <span class="n">RainSeries</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Recent"</span><span class="p">)</span>
+<span class="n">recent</span><span class="o">.</span><span class="n">generator_specs</span><span class="p">[</span><span class="s2">"remainder_sd"</span><span class="p">]</span> <span class="o">=</span> <span class="mf">4.0</span>
+<span class="n">recent</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">start</span><span class="o">=</span><span class="s2">"2011-01-01"</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">"2015-12-31"</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="n">recent</span><span class="o">.</span><span class="n">load_index_params</span><span class="p">(</span><span class="n">file</span><span class="o">=</span><span class="n">file</span><span class="p">)</span>
+<span class="n">recent</span><span class="o">.</span><span class="n">get_spi</span><span class="p">(</span><span class="n">scale</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">refit</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">tail</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>datetime</th>
+      <th>ppt</th>
+      <th>ppt_acc_3</th>
+      <th>spi_3</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>55</th>
+      <td>2015-08-01</td>
+      <td>59.409246</td>
+      <td>181.902798</td>
+      <td>0.157736</td>
+    </tr>
+    <tr>
+      <th>56</th>
+      <td>2015-09-01</td>
+      <td>50.269263</td>
+      <td>163.357518</td>
+      <td>-0.677532</td>
+    </tr>
+    <tr>
+      <th>57</th>
+      <td>2015-10-01</td>
+      <td>91.737549</td>
+      <td>201.416058</td>
+      <td>-0.010477</td>
+    </tr>
+    <tr>
+      <th>58</th>
+      <td>2015-11-01</td>
+      <td>128.039927</td>
+      <td>270.046739</td>
+      <td>-0.448093</td>
+    </tr>
+    <tr>
+      <th>59</th>
+      <td>2015-12-01</td>
+      <td>240.074241</td>
+      <td>459.851716</td>
+      <td>-0.563649</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p>Loading a file of another variable or other units raises a warning.</p>
+</section>
+<section id="the-sri-of-a-discharge-series">
+<h2>The SRI of a discharge series<a class="headerlink" href="#the-sri-of-a-discharge-series" title="Link to this heading">#</a></h2>
+<p>The <strong>Standardized Runoff Index</strong> (SRI) is the same index on streamflow depth. A discharge series in m3/s is converted with <code class="docutils literal notranslate"><span class="pre">.to_streamflow()</span></code>, which needs the <code class="docutils literal notranslate"><span class="pre">upstream_area</span></code> in km2. Streamflow uses a lognormal distribution by default:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">q</span> <span class="o">=</span> <span class="n">DischargeSeries</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Outlet"</span><span class="p">)</span>
+<span class="n">q</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">start</span><span class="o">=</span><span class="s2">"1981-01-01"</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">"2010-12-31"</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">q</span><span class="o">.</span><span class="n">upstream_area</span> <span class="o">=</span> <span class="mi">850</span>
+
+<span class="n">flow</span> <span class="o">=</span> <span class="n">q</span><span class="o">.</span><span class="n">to_streamflow</span><span class="p">()</span>
+<span class="n">flow</span><span class="o">.</span><span class="n">view_sri</span><span class="p">(</span><span class="n">scale</span><span class="o">=</span><span class="mi">6</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../_images/c14f3ffc22809f9a4ec1dafe81a91d8eab3646789b44974c326b7070c1ec59c7.png" src="../_images/c14f3ffc22809f9a4ec1dafe81a91d8eab3646789b44974c326b7070c1ec59c7.png" />
+</div>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>A distribution with its location at zero fits poorly a flow that sits on a high floor, such as a sustained base flow. Check the fit, or try <code class="docutils literal notranslate"><span class="pre">distribution=&quot;pearson3&quot;</span></code>.</p>
+</div>
+</section>
+<section id="recap">
+<h2>Recap<a class="headerlink" href="#recap" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">view_specs[&quot;threshold&quot;]</span></code> highlights a series above and below a number or <code class="docutils literal notranslate"><span class="pre">&quot;mean&quot;</span></code>, with <code class="docutils literal notranslate"><span class="pre">threshold_side</span></code>, solid colors or gradient bands of <code class="docutils literal notranslate"><span class="pre">threshold_step</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">.get_anomaly()</span></code> and <code class="docutils literal notranslate"><span class="pre">.view_anomaly()</span></code> compare each value with the normal of its time of the year, set by <code class="docutils literal notranslate"><span class="pre">normal_period</span></code>, <code class="docutils literal notranslate"><span class="pre">normal_window</span></code> and <code class="docutils literal notranslate"><span class="pre">normal_window_day</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">.get_spi()</span></code> and <code class="docutils literal notranslate"><span class="pre">.view_spi()</span></code> give the SPI of rain over <code class="docutils literal notranslate"><span class="pre">scale</span></code> months, and <code class="docutils literal notranslate"><span class="pre">.get_sri()</span></code> and <code class="docutils literal notranslate"><span class="pre">.view_sri()</span></code> the SRI of streamflow.</p></li>
+<li><p>Fits are stored by scale, saved with <code class="docutils literal notranslate"><span class="pre">.save_index_params()</span></code> and reused with <code class="docutils literal notranslate"><span class="pre">.load_index_params()</span></code> and <code class="docutils literal notranslate"><span class="pre">refit=False</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">.to_streamflow()</span></code> turns discharge into streamflow depth over <code class="docutils literal notranslate"><span class="pre">upstream_area</span></code>.</p></li>
+</ul>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="timeseries_13_synthetic.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Time Series - Synthetic series</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="visuals_01.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Visualizations - Basics</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#notebook-setup">Notebook setup</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#highlights-above-and-below-a-threshold">Highlights above and below a threshold</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gradient-bands">Gradient bands</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#anomalies">Anomalies</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-spi-of-a-rain-series">The SPI of a rain series</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#saving-and-reusing-the-fits">Saving and reusing the fits</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-sri-of-a-discharge-series">The SRI of a discharge series</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#recap">Recap</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../_sources/tutorials/timeseries_14_anomalies.ipynb.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2025, Iporã Possantti.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.0.4.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

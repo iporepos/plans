@@ -460,7 +460,7 @@
 <td><p>Cluster of temperature series from different sites (e.g., a weather station network).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#plans.datasets.chrono.WaterBalanceSeries" title="plans.datasets.chrono.WaterBalanceSeries"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WaterBalanceSeries</span></code></a>([name, alias])</p></td>
-<td><p></p></td>
+<td><p>A time series of depths (e.g. mm) that add up over time, such as rain, streamflow and evapotranspiration.</p></td>
 </tr>
 </tbody>
 </table>
@@ -469,10 +469,193 @@
 <dt class="sig sig-object py" id="plans.datasets.chrono.WaterBalanceSeries">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">plans.datasets.chrono.</span></span><span class="sig-name descname"><span class="pre">WaterBalanceSeries</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'MyWaterBalanceSeries'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/chrono.html#WaterBalanceSeries"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.chrono.WaterBalanceSeries" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="plans.datasets.core.html#plans.datasets.core.TimeSeries" title="plans.datasets.core.TimeSeries"><code class="xref py py-class docutils literal notranslate"><span class="pre">TimeSeries</span></code></a></p>
+<p>A time series of depths (e.g. mm) that add up over time, such as rain,
+streamflow and evapotranspiration.</p>
+<p>Standardized indices (e.g. SPI) come from <a class="reference internal" href="#plans.datasets.chrono.WaterBalanceSeries.get_standard_index" title="plans.datasets.chrono.WaterBalanceSeries.get_standard_index"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_standard_index()</span></code></a>, with
+the math in <a class="reference internal" href="plans.stochastic.indices.html#module-plans.stochastic.indices" title="plans.stochastic.indices"><code class="xref py py-mod docutils literal notranslate"><span class="pre">plans.stochastic.indices</span></code></a>. The fits are kept by scale in
+<code class="docutils literal notranslate"><span class="pre">index_params</span></code>, so they can be applied again to new data.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="plans.datasets.chrono.WaterBalanceSeries.index_name">
+<span class="sig-name descname"><span class="pre">index_name</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'std_index'</span></span><a class="headerlink" href="#plans.datasets.chrono.WaterBalanceSeries.index_name" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="plans.datasets.chrono.WaterBalanceSeries.index_distribution">
+<span class="sig-name descname"><span class="pre">index_distribution</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'gamma'</span></span><a class="headerlink" href="#plans.datasets.chrono.WaterBalanceSeries.index_distribution" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="plans.datasets.chrono.WaterBalanceSeries.__init__">
 <span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'MyWaterBalanceSeries'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/chrono.html#WaterBalanceSeries.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.chrono.WaterBalanceSeries.__init__" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.chrono.WaterBalanceSeries.get_standard_index">
+<span class="sig-name descname"><span class="pre">get_standard_index</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">distribution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_coverage</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">refit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/chrono.html#WaterBalanceSeries.get_standard_index"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.chrono.WaterBalanceSeries.get_standard_index" title="Link to this definition">#</a></dt>
+<dd><p>Get a standardized index of the series, such as SPI, by month.</p>
+<p>Values are split into calendar months (each timestamp is the start of
+its interval), summed over <code class="docutils literal notranslate"><span class="pre">scale</span></code> months and fitted per calendar month
+on the months whose start is inside <code class="docutils literal notranslate"><span class="pre">normal_period</span></code> (None is the whole
+record). See <a class="reference internal" href="plans.stochastic.indices.html#plans.stochastic.indices.get_standard_index" title="plans.stochastic.indices.get_standard_index"><code class="xref py py-func docutils literal notranslate"><span class="pre">plans.stochastic.indices.get_standard_index()</span></code></a>.</p>
+<p><strong>Usage</strong></p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">rain</span><span class="o">.</span><span class="n">normal_period</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"1991-01-01"</span><span class="p">,</span> <span class="s2">"2020-12-31"</span><span class="p">)</span>  <span class="c1"># optional</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">rain</span><span class="o">.</span><span class="n">get_standard_index</span><span class="p">(</span><span class="n">scale</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>  <span class="c1"># table; also stores the fit</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">rain</span><span class="o">.</span><span class="n">view_standard_index</span><span class="p">(</span><span class="n">scale</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">flow</span> <span class="o">=</span> <span class="n">discharge</span><span class="o">.</span><span class="n">to_streamflow</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">flow</span><span class="o">.</span><span class="n">get_sri</span><span class="p">(</span><span class="n">scale</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<ul class="simple">
+<li><p>Gamma cannot lean left, and with its location at 0 it fits poorly
+a variable that sits on a high floor, such as a sustained low flow.
+In tests with known truth, errors at index +/-2 reached 0.5 to 0.85.
+<code class="docutils literal notranslate"><span class="pre">&quot;pearson3&quot;</span></code> fixed those shapes but is noisier with 30 years of
+data, and missed the dry tail of a lognormal-like low flow by about 1.1.</p></li>
+<li><p>Weekly or 10-day records are split by days, as if rain was even
+within each record.</p></li>
+<li><p>Rain files that store only wet records look incomplete: fill the
+zeros first.</p></li>
+<li><p>Indices usually want 30 years of reference data. No minimum is
+enforced.</p></li>
+<li><p>Values beyond about +/-3 extrapolate the fitted curve: read them as
+far outside the record, not as a measured rarity. Indices are
+clipped to +/-5.</p></li>
+</ul>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>scale</strong> (<em>int</em>) – number of months of the sums</p></li>
+<li><p><strong>distribution</strong> (<em>str</em>) – <code class="docutils literal notranslate"><span class="pre">&quot;gamma&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;lognormal&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;pearson3&quot;</span></code>. None
+is <code class="docutils literal notranslate"><span class="pre">index_distribution</span></code> of the class, or the stored one if not
+<code class="docutils literal notranslate"><span class="pre">refit</span></code>.</p></li>
+<li><p><strong>min_coverage</strong> (<em>float</em>) – share of a month that must be covered by valid
+records, from 0 to 1. Months below it are blank.</p></li>
+<li><p><strong>refit</strong> (<em>bool</em>) – fit again and replace the stored fit of this scale. If
+False, the stored fit is applied and nothing is fitted.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>one row per month, at its start: the monthly total (the variable
+field), the sum over <code class="docutils literal notranslate"><span class="pre">scale</span></code> months and the index, with the columns
+of <a class="reference internal" href="#plans.datasets.chrono.WaterBalanceSeries.get_standard_index_fields" title="plans.datasets.chrono.WaterBalanceSeries.get_standard_index_fields"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_standard_index_fields()</span></code></a> (e.g. <code class="docutils literal notranslate"><span class="pre">ppt_acc_3</span></code> and
+<code class="docutils literal notranslate"><span class="pre">spi_3</span></code>)</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">pandas.DataFrame</span></code></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.chrono.WaterBalanceSeries.get_standard_index_fields">
+<span class="sig-name descname"><span class="pre">get_standard_index_fields</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scale</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/chrono.html#WaterBalanceSeries.get_standard_index_fields"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.chrono.WaterBalanceSeries.get_standard_index_fields" title="Link to this definition">#</a></dt>
+<dd><p>Get the columns of the sum and of the index of a scale, as
+<code class="docutils literal notranslate"><span class="pre">&lt;varfield&gt;_acc_&lt;scale&gt;</span></code> and <code class="docutils literal notranslate"><span class="pre">&lt;index_name&gt;_&lt;scale&gt;</span></code>. The scale is
+always the text after the last <code class="docutils literal notranslate"><span class="pre">_</span></code>, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;spi_3&quot;.rsplit(&quot;_&quot;,</span> <span class="pre">1)</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>scale</strong> (<em>int</em>) – number of months of the sums</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>names of the sum and index columns</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>tuple</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.chrono.WaterBalanceSeries._set_index_fit">
+<span class="sig-name descname"><span class="pre">_set_index_fit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scale</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">distribution</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_coverage</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/chrono.html#WaterBalanceSeries._set_index_fit"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.chrono.WaterBalanceSeries._set_index_fit" title="Link to this definition">#</a></dt>
+<dd><p>Store the fit of a scale, replacing the rows of that scale only.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.chrono.WaterBalanceSeries.get_standard_index_params">
+<span class="sig-name descname"><span class="pre">get_standard_index_params</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/chrono.html#WaterBalanceSeries.get_standard_index_params"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.chrono.WaterBalanceSeries.get_standard_index_params" title="Link to this definition">#</a></dt>
+<dd><p>Get a copy of the stored fits of the standardized index. <code class="docutils literal notranslate"><span class="pre">shape</span></code>,
+<code class="docutils literal notranslate"><span class="pre">loc</span></code> and <code class="docutils literal notranslate"><span class="pre">dist_scale</span></code> are the arguments of the <code class="docutils literal notranslate"><span class="pre">scipy.stats</span></code>
+family; <code class="docutils literal notranslate"><span class="pre">scale</span></code> is the number of months.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>scale</strong> (<em>int</em>) – [optional] number of months. None gives all scales.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>one row per scale and month, with the columns <code class="docutils literal notranslate"><span class="pre">scale,</span> <span class="pre">month,</span>
+<span class="pre">distribution,</span> <span class="pre">n,</span> <span class="pre">p_zero,</span> <span class="pre">shape,</span> <span class="pre">loc,</span> <span class="pre">dist_scale</span></code></p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">pandas.DataFrame</span></code></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.chrono.WaterBalanceSeries.save_index_params">
+<span class="sig-name descname"><span class="pre">save_index_params</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/chrono.html#WaterBalanceSeries.save_index_params"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.chrono.WaterBalanceSeries.save_index_params" title="Link to this definition">#</a></dt>
+<dd><p>Save the stored fits of the standardized index to a JSON file. NaN is
+written as null, and floats keep their full precision.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>file</strong> (<em>str</em>) – path of the JSON file</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.chrono.WaterBalanceSeries.load_index_params">
+<span class="sig-name descname"><span class="pre">load_index_params</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/chrono.html#WaterBalanceSeries.load_index_params"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.chrono.WaterBalanceSeries.load_index_params" title="Link to this definition">#</a></dt>
+<dd><p>Load fits of the standardized index from a JSON file of
+<a class="reference internal" href="#plans.datasets.chrono.WaterBalanceSeries.save_index_params" title="plans.datasets.chrono.WaterBalanceSeries.save_index_params"><code class="xref py py-meth docutils literal notranslate"><span class="pre">save_index_params()</span></code></a>. The scales in the file replace the stored
+ones; other scales are kept. A file of another variable or units warns.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>file</strong> (<em>str</em>) – path of the JSON file</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.chrono.WaterBalanceSeries.view_standard_index">
+<span class="sig-name descname"><span class="pre">view_standard_index</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">distribution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_coverage</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">refit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">show</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">return_fig</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/chrono.html#WaterBalanceSeries.view_standard_index"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.chrono.WaterBalanceSeries.view_standard_index" title="Link to this definition">#</a></dt>
+<dd><p>View the standardized index of <a class="reference internal" href="#plans.datasets.chrono.WaterBalanceSeries.get_standard_index" title="plans.datasets.chrono.WaterBalanceSeries.get_standard_index"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_standard_index()</span></code></a>, in the style
+of the standard anomaly of <code class="xref py py-meth docutils literal notranslate"><span class="pre">view_anomaly()</span></code>: threshold at 0, bands of
+0.5, line blue above and red below.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>scale</strong> (<em>int</em>) – number of months of the sums</p></li>
+<li><p><strong>distribution</strong> (<em>str</em>) – as in <a class="reference internal" href="#plans.datasets.chrono.WaterBalanceSeries.get_standard_index" title="plans.datasets.chrono.WaterBalanceSeries.get_standard_index"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_standard_index()</span></code></a></p></li>
+<li><p><strong>min_coverage</strong> (<em>float</em>) – as in <a class="reference internal" href="#plans.datasets.chrono.WaterBalanceSeries.get_standard_index" title="plans.datasets.chrono.WaterBalanceSeries.get_standard_index"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_standard_index()</span></code></a></p></li>
+<li><p><strong>refit</strong> (<em>bool</em>) – as in <a class="reference internal" href="#plans.datasets.chrono.WaterBalanceSeries.get_standard_index" title="plans.datasets.chrono.WaterBalanceSeries.get_standard_index"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_standard_index()</span></code></a></p></li>
+<li><p><strong>show</strong> (<em>bool</em>) – option for showing instead of saving</p></li>
+<li><p><strong>return_fig</strong> (<em>bool</em>) – option for returning the figure object</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>figure object if <code class="docutils literal notranslate"><span class="pre">return_fig</span></code> is True, else None</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">matplotlib.figure.Figure</span></code> or None</p>
+</dd>
+</dl>
+</dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="plans.datasets.chrono.WaterBalanceSeries.view_pq_plot">
@@ -490,6 +673,11 @@
 <p>todo notes</p>
 <p><strong>Examples</strong></p>
 <p>todo examples</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="plans.datasets.chrono.RainSeries.index_name">
+<span class="sig-name descname"><span class="pre">index_name</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'spi'</span></span><a class="headerlink" href="#plans.datasets.chrono.RainSeries.index_name" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="plans.datasets.chrono.RainSeries.__init__">
 <span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'MyRainSeries'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/chrono.html#RainSeries.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.chrono.RainSeries.__init__" title="Link to this definition">#</a></dt>
@@ -572,6 +760,18 @@ possibly <code class="docutils literal notranslate"><span class="pre">self.gapsi
 </dl>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.chrono.RainSeries.get_spi">
+<span class="sig-name descname"><span class="pre">get_spi</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">distribution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_coverage</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">refit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/chrono.html#RainSeries.get_spi"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.chrono.RainSeries.get_spi" title="Link to this definition">#</a></dt>
+<dd><p>Get the SPI. Same as <code class="xref py py-meth docutils literal notranslate"><span class="pre">get_standard_index()</span></code>.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.chrono.RainSeries.view_spi">
+<span class="sig-name descname"><span class="pre">view_spi</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">distribution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_coverage</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">refit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">show</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">return_fig</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/chrono.html#RainSeries.view_spi"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.chrono.RainSeries.view_spi" title="Link to this definition">#</a></dt>
+<dd><p>View the SPI. Same as <code class="xref py py-meth docutils literal notranslate"><span class="pre">view_standard_index()</span></code>.</p>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
@@ -583,10 +783,32 @@ possibly <code class="docutils literal notranslate"><span class="pre">self.gapsi
 <p>todo notes</p>
 <p><strong>Examples</strong></p>
 <p>todo examples</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="plans.datasets.chrono.StreamflowSeries.index_name">
+<span class="sig-name descname"><span class="pre">index_name</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'sri'</span></span><a class="headerlink" href="#plans.datasets.chrono.StreamflowSeries.index_name" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="plans.datasets.chrono.StreamflowSeries.index_distribution">
+<span class="sig-name descname"><span class="pre">index_distribution</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'lognormal'</span></span><a class="headerlink" href="#plans.datasets.chrono.StreamflowSeries.index_distribution" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="plans.datasets.chrono.StreamflowSeries.__init__">
 <span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'MyStreaFlowSeries'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/chrono.html#StreamflowSeries.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.chrono.StreamflowSeries.__init__" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.chrono.StreamflowSeries.get_sri">
+<span class="sig-name descname"><span class="pre">get_sri</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">distribution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_coverage</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">refit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/chrono.html#StreamflowSeries.get_sri"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.chrono.StreamflowSeries.get_sri" title="Link to this definition">#</a></dt>
+<dd><p>Get the SRI. Same as <code class="xref py py-meth docutils literal notranslate"><span class="pre">get_standard_index()</span></code>.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.chrono.StreamflowSeries.view_sri">
+<span class="sig-name descname"><span class="pre">view_sri</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">distribution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_coverage</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">refit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">show</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">return_fig</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/chrono.html#StreamflowSeries.view_sri"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.chrono.StreamflowSeries.view_sri" title="Link to this definition">#</a></dt>
+<dd><p>View the SRI. Same as <code class="xref py py-meth docutils literal notranslate"><span class="pre">view_standard_index()</span></code>.</p>
+</dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="plans.datasets.chrono.StreamflowSeries.get_baseflow">
@@ -698,6 +920,23 @@ Expected to increment superior methods.</p>
 <dt class="sig sig-object py" id="plans.datasets.chrono.DischargeSeries.__init__">
 <span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'MyFlowSeries'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/chrono.html#DischargeSeries.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.chrono.DischargeSeries.__init__" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="plans.datasets.chrono.DischargeSeries.to_streamflow">
+<span class="sig-name descname"><span class="pre">to_streamflow</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/plans/datasets/chrono.html#DischargeSeries.to_streamflow"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#plans.datasets.chrono.DischargeSeries.to_streamflow" title="Link to this definition">#</a></dt>
+<dd><p>Convert the discharge to streamflow depth over <code class="docutils literal notranslate"><span class="pre">upstream_area</span></code> (km2):
+depth (mm) = Q (m3/s) x interval (s) / (area x 1000), with the intervals
+of <a class="reference internal" href="plans.stochastic.indices.html#plans.stochastic.indices.get_record_ends" title="plans.stochastic.indices.get_record_ends"><code class="xref py py-func docutils literal notranslate"><span class="pre">plans.stochastic.indices.get_record_ends()</span></code></a>. For daily data, this
+is 86.4 Q / A. Missing values stay missing.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>new series with the name, alias and <code class="docutils literal notranslate"><span class="pre">normal_period</span></code> of this one</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#plans.datasets.chrono.StreamflowSeries" title="plans.datasets.chrono.StreamflowSeries"><code class="xref py py-class docutils literal notranslate"><span class="pre">StreamflowSeries</span></code></a></p>
+</dd>
+</dl>
+</dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="plans.datasets.chrono.DischargeSeries.view_cfcs">
@@ -842,18 +1081,34 @@ Expected to increment superior methods.</p>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.WaterBalanceSeries"><code class="docutils literal notranslate"><span class="pre">WaterBalanceSeries</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.WaterBalanceSeries.index_name"><code class="docutils literal notranslate"><span class="pre">WaterBalanceSeries.index_name</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.WaterBalanceSeries.index_distribution"><code class="docutils literal notranslate"><span class="pre">WaterBalanceSeries.index_distribution</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.WaterBalanceSeries.__init__"><code class="docutils literal notranslate"><span class="pre">WaterBalanceSeries.__init__()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.WaterBalanceSeries.get_standard_index"><code class="docutils literal notranslate"><span class="pre">WaterBalanceSeries.get_standard_index()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.WaterBalanceSeries.get_standard_index_fields"><code class="docutils literal notranslate"><span class="pre">WaterBalanceSeries.get_standard_index_fields()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.WaterBalanceSeries._set_index_fit"><code class="docutils literal notranslate"><span class="pre">WaterBalanceSeries._set_index_fit()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.WaterBalanceSeries.get_standard_index_params"><code class="docutils literal notranslate"><span class="pre">WaterBalanceSeries.get_standard_index_params()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.WaterBalanceSeries.save_index_params"><code class="docutils literal notranslate"><span class="pre">WaterBalanceSeries.save_index_params()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.WaterBalanceSeries.load_index_params"><code class="docutils literal notranslate"><span class="pre">WaterBalanceSeries.load_index_params()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.WaterBalanceSeries.view_standard_index"><code class="docutils literal notranslate"><span class="pre">WaterBalanceSeries.view_standard_index()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.WaterBalanceSeries.view_pq_plot"><code class="docutils literal notranslate"><span class="pre">WaterBalanceSeries.view_pq_plot()</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.RainSeries"><code class="docutils literal notranslate"><span class="pre">RainSeries</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.RainSeries.index_name"><code class="docutils literal notranslate"><span class="pre">RainSeries.index_name</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.RainSeries.__init__"><code class="docutils literal notranslate"><span class="pre">RainSeries.__init__()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.RainSeries.interpolate_gaps"><code class="docutils literal notranslate"><span class="pre">RainSeries.interpolate_gaps()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.RainSeries._set_frequency"><code class="docutils literal notranslate"><span class="pre">RainSeries._set_frequency()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.RainSeries.get_spi"><code class="docutils literal notranslate"><span class="pre">RainSeries.get_spi()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.RainSeries.view_spi"><code class="docutils literal notranslate"><span class="pre">RainSeries.view_spi()</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.StreamflowSeries"><code class="docutils literal notranslate"><span class="pre">StreamflowSeries</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.StreamflowSeries.index_name"><code class="docutils literal notranslate"><span class="pre">StreamflowSeries.index_name</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.StreamflowSeries.index_distribution"><code class="docutils literal notranslate"><span class="pre">StreamflowSeries.index_distribution</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.StreamflowSeries.__init__"><code class="docutils literal notranslate"><span class="pre">StreamflowSeries.__init__()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.StreamflowSeries.get_sri"><code class="docutils literal notranslate"><span class="pre">StreamflowSeries.get_sri()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.StreamflowSeries.view_sri"><code class="docutils literal notranslate"><span class="pre">StreamflowSeries.view_sri()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.StreamflowSeries.get_baseflow"><code class="docutils literal notranslate"><span class="pre">StreamflowSeries.get_baseflow()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.StreamflowSeries.separate_baseflow"><code class="docutils literal notranslate"><span class="pre">StreamflowSeries.separate_baseflow()</span></code></a></li>
 </ul>
@@ -877,6 +1132,7 @@ Expected to increment superior methods.</p>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.DischargeSeries"><code class="docutils literal notranslate"><span class="pre">DischargeSeries</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.DischargeSeries.__init__"><code class="docutils literal notranslate"><span class="pre">DischargeSeries.__init__()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.DischargeSeries.to_streamflow"><code class="docutils literal notranslate"><span class="pre">DischargeSeries.to_streamflow()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#plans.datasets.chrono.DischargeSeries.view_cfcs"><code class="docutils literal notranslate"><span class="pre">DischargeSeries.view_cfcs()</span></code></a></li>
 </ul>
 </li>

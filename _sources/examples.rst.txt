@@ -48,6 +48,7 @@ Available tutorials
    tutorials/timeseries_11_seasonal
    tutorials/timeseries_12_collection_views
    tutorials/timeseries_13_synthetic
+   tutorials/timeseries_14_anomalies
    tutorials/visuals_01
    tutorials/raster_01
 

@@ -418,7 +418,9 @@
 
 <span class="c1"># Native imports</span>
 <span class="c1"># =======================================================================</span>
-<span class="c1"># import {module}</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+
 <span class="c1"># ... {develop}</span>
 
 <span class="c1"># External imports</span>
@@ -432,6 +434,7 @@
 <span class="c1"># Project-level imports</span>
 <span class="c1"># =======================================================================</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">plans.datasets.core</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">plans.stochastic</span><span class="w"> </span><span class="kn">import</span> <span class="n">indices</span> <span class="k">as</span> <span class="n">_indices</span>
 
 <span class="c1"># ... {develop}</span>
 
@@ -458,6 +461,18 @@
 <div class="viewcode-block" id="WaterBalanceSeries">
 <a class="viewcode-back" href="../../../generated/plans.datasets.chrono.html#plans.datasets.chrono.WaterBalanceSeries">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">WaterBalanceSeries</span><span class="p">(</span><span class="n">TimeSeries</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    A time series of depths (e.g. mm) that add up over time, such as rain,</span>
+<span class="sd">    streamflow and evapotranspiration.</span>
+
+<span class="sd">    Standardized indices (e.g. SPI) come from :meth:`get_standard_index`, with</span>
+<span class="sd">    the math in :mod:`plans.stochastic.indices`. The fits are kept by scale in</span>
+<span class="sd">    ``index_params``, so they can be applied again to new data.</span>
+<span class="sd">    """</span>
+
+    <span class="c1"># standardized index: name of its column (plus _&lt;scale&gt;) and default distribution</span>
+    <span class="n">index_name</span> <span class="o">=</span> <span class="s2">"std_index"</span>
+    <span class="n">index_distribution</span> <span class="o">=</span> <span class="s2">"gamma"</span>
 
 <div class="viewcode-block" id="WaterBalanceSeries.__init__">
 <a class="viewcode-back" href="../../../generated/plans.datasets.chrono.html#plans.datasets.chrono.WaterBalanceSeries.__init__">[docs]</a>
@@ -474,7 +489,324 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">rawcolor</span> <span class="o">=</span> <span class="s2">"blue"</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">datarange_max</span> <span class="o">=</span> <span class="mi">10000</span>  <span class="c1"># absurd yearly precipitation</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">datarange_min</span> <span class="o">=</span> <span class="mi">0</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">generator_floor</span> <span class="o">=</span> <span class="mf">0.0</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">generator_floor</span> <span class="o">=</span> <span class="mf">0.0</span>
+
+        <span class="c1"># fits of the standardized index, by scale. See get_standard_index()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">index_params</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">index_fits</span> <span class="o">=</span> <span class="p">{}</span></div>
+
+
+<div class="viewcode-block" id="WaterBalanceSeries.get_standard_index">
+<a class="viewcode-back" href="../../../generated/plans.datasets.chrono.html#plans.datasets.chrono.WaterBalanceSeries.get_standard_index">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_standard_index</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">distribution</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">min_coverage</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">refit</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get a standardized index of the series, such as SPI, by month.</span>
+
+<span class="sd">        Values are split into calendar months (each timestamp is the start of</span>
+<span class="sd">        its interval), summed over ``scale`` months and fitted per calendar month</span>
+<span class="sd">        on the months whose start is inside ``normal_period`` (None is the whole</span>
+<span class="sd">        record). See :func:`plans.stochastic.indices.get_standard_index`.</span>
+
+<span class="sd">        **Usage**</span>
+
+<span class="sd">        &gt;&gt;&gt; rain.normal_period = ("1991-01-01", "2020-12-31")  # optional</span>
+<span class="sd">        &gt;&gt;&gt; rain.get_standard_index(scale=3)  # table; also stores the fit</span>
+<span class="sd">        &gt;&gt;&gt; rain.view_standard_index(scale=3)</span>
+<span class="sd">        &gt;&gt;&gt; flow = discharge.to_streamflow()</span>
+<span class="sd">        &gt;&gt;&gt; flow.get_sri(scale=3)</span>
+
+<span class="sd">        .. warning::</span>
+
+<span class="sd">            - Gamma cannot lean left, and with its location at 0 it fits poorly</span>
+<span class="sd">              a variable that sits on a high floor, such as a sustained low flow.</span>
+<span class="sd">              In tests with known truth, errors at index +/-2 reached 0.5 to 0.85.</span>
+<span class="sd">              ``"pearson3"`` fixed those shapes but is noisier with 30 years of</span>
+<span class="sd">              data, and missed the dry tail of a lognormal-like low flow by about 1.1.</span>
+<span class="sd">            - Weekly or 10-day records are split by days, as if rain was even</span>
+<span class="sd">              within each record.</span>
+<span class="sd">            - Rain files that store only wet records look incomplete: fill the</span>
+<span class="sd">              zeros first.</span>
+<span class="sd">            - Indices usually want 30 years of reference data. No minimum is</span>
+<span class="sd">              enforced.</span>
+<span class="sd">            - Values beyond about +/-3 extrapolate the fitted curve: read them as</span>
+<span class="sd">              far outside the record, not as a measured rarity. Indices are</span>
+<span class="sd">              clipped to +/-5.</span>
+
+<span class="sd">        :param scale: number of months of the sums</span>
+<span class="sd">        :type scale: int</span>
+<span class="sd">        :param distribution: ``"gamma"``, ``"lognormal"`` or ``"pearson3"``. None</span>
+<span class="sd">            is ``index_distribution`` of the class, or the stored one if not</span>
+<span class="sd">            ``refit``.</span>
+<span class="sd">        :type distribution: str</span>
+<span class="sd">        :param min_coverage: share of a month that must be covered by valid</span>
+<span class="sd">            records, from 0 to 1. Months below it are blank.</span>
+<span class="sd">        :type min_coverage: float</span>
+<span class="sd">        :param refit: fit again and replace the stored fit of this scale. If</span>
+<span class="sd">            False, the stored fit is applied and nothing is fitted.</span>
+<span class="sd">        :type refit: bool</span>
+<span class="sd">        :return: one row per month, at its start: the monthly total (the variable</span>
+<span class="sd">            field), the sum over ``scale`` months and the index, with the columns</span>
+<span class="sd">            of :meth:`get_standard_index_fields` (e.g. ``ppt_acc_3`` and</span>
+<span class="sd">            ``spi_3``)</span>
+<span class="sd">        :rtype: :class:`pandas.DataFrame`</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"There is no data"</span><span class="p">)</span>
+        <span class="n">params</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">refit</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">scale</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">index_fits</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"There is no stored fit of scale </span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">scale</span><span class="p">))</span>
+            <span class="n">stored</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">index_fits</span><span class="p">[</span><span class="n">scale</span><span class="p">][</span><span class="s2">"distribution"</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">distribution</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">distribution</span> <span class="o">!=</span> <span class="n">stored</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="s2">"The stored fit of scale </span><span class="si">{}</span><span class="s2"> is </span><span class="si">{}</span><span class="s2">, not </span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+                        <span class="n">scale</span><span class="p">,</span> <span class="n">stored</span><span class="p">,</span> <span class="n">distribution</span>
+                    <span class="p">)</span>
+                <span class="p">)</span>
+            <span class="n">distribution</span> <span class="o">=</span> <span class="n">stored</span>
+            <span class="n">params</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_standard_index_params</span><span class="p">(</span><span class="n">scale</span><span class="o">=</span><span class="n">scale</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">distribution</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">distribution</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">index_distribution</span>
+
+        <span class="n">df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="n">by</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">)</span>
+        <span class="n">table</span><span class="p">,</span> <span class="n">params</span> <span class="o">=</span> <span class="n">_indices</span><span class="o">.</span><span class="n">get_standard_index</span><span class="p">(</span>
+            <span class="n">dates</span><span class="o">=</span><span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">],</span>
+            <span class="n">values</span><span class="o">=</span><span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">varfield</span><span class="p">],</span>
+            <span class="n">scale</span><span class="o">=</span><span class="n">scale</span><span class="p">,</span>
+            <span class="n">normal_period</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">normal_period</span><span class="p">,</span>
+            <span class="n">distribution</span><span class="o">=</span><span class="n">distribution</span><span class="p">,</span>
+            <span class="n">min_coverage</span><span class="o">=</span><span class="n">min_coverage</span><span class="p">,</span>
+            <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">refit</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_set_index_fit</span><span class="p">(</span>
+                <span class="n">scale</span><span class="o">=</span><span class="n">scale</span><span class="p">,</span>
+                <span class="n">distribution</span><span class="o">=</span><span class="n">distribution</span><span class="p">,</span>
+                <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span>
+                <span class="n">min_coverage</span><span class="o">=</span><span class="n">min_coverage</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="n">acc_field</span><span class="p">,</span> <span class="n">index_field</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_standard_index_fields</span><span class="p">(</span><span class="n">scale</span><span class="o">=</span><span class="n">scale</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">table</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span>
+            <span class="n">columns</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"datetime"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">,</span>
+                <span class="s2">"monthly"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">varfield</span><span class="p">,</span>
+                <span class="s2">"accumulated"</span><span class="p">:</span> <span class="n">acc_field</span><span class="p">,</span>
+                <span class="s2">"index"</span><span class="p">:</span> <span class="n">index_field</span><span class="p">,</span>
+            <span class="p">}</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="WaterBalanceSeries.get_standard_index_fields">
+<a class="viewcode-back" href="../../../generated/plans.datasets.chrono.html#plans.datasets.chrono.WaterBalanceSeries.get_standard_index_fields">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_standard_index_fields</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">scale</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the columns of the sum and of the index of a scale, as</span>
+<span class="sd">        ``&lt;varfield&gt;_acc_&lt;scale&gt;`` and ``&lt;index_name&gt;_&lt;scale&gt;``. The scale is</span>
+<span class="sd">        always the text after the last ``_``, e.g. ``"spi_3".rsplit("_", 1)``.</span>
+
+<span class="sd">        :param scale: number of months of the sums</span>
+<span class="sd">        :type scale: int</span>
+<span class="sd">        :return: names of the sum and index columns</span>
+<span class="sd">        :rtype: tuple</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="s2">"</span><span class="si">{}</span><span class="s2">_acc_</span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">varfield</span><span class="p">,</span> <span class="n">scale</span><span class="p">),</span>
+            <span class="s2">"</span><span class="si">{}</span><span class="s2">_</span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">index_name</span><span class="p">,</span> <span class="n">scale</span><span class="p">),</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="WaterBalanceSeries._set_index_fit">
+<a class="viewcode-back" href="../../../generated/plans.datasets.chrono.html#plans.datasets.chrono.WaterBalanceSeries._set_index_fit">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_set_index_fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">scale</span><span class="p">,</span> <span class="n">distribution</span><span class="p">,</span> <span class="n">params</span><span class="p">,</span> <span class="n">min_coverage</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Store the fit of a scale, replacing the rows of that scale only.</span>
+<span class="sd">        """</span>
+        <span class="n">df</span> <span class="o">=</span> <span class="n">params</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">df</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="s2">"scale"</span><span class="p">,</span> <span class="n">scale</span><span class="p">)</span>
+        <span class="n">df</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="s2">"distribution"</span><span class="p">,</span> <span class="n">distribution</span><span class="p">)</span>
+        <span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_standard_index_params</span><span class="p">()</span><span class="o">.</span><span class="n">columns</span><span class="p">)]</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">index_params</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">others</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">index_params</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">index_params</span><span class="p">[</span><span class="s2">"scale"</span><span class="p">]</span> <span class="o">!=</span> <span class="n">scale</span><span class="p">]</span>
+            <span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">others</span><span class="p">,</span> <span class="n">df</span><span class="p">],</span> <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">index_params</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="n">by</span><span class="o">=</span><span class="p">[</span><span class="s2">"scale"</span><span class="p">,</span> <span class="s2">"month"</span><span class="p">],</span> <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">period</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">normal_period</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">index_fits</span><span class="p">[</span><span class="n">scale</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"distribution"</span><span class="p">:</span> <span class="n">distribution</span><span class="p">,</span>
+            <span class="s2">"normal_period"</span><span class="p">:</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">period</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">period</span><span class="p">],</span>
+            <span class="s2">"min_coverage"</span><span class="p">:</span> <span class="n">min_coverage</span><span class="p">,</span>
+            <span class="s2">"variable"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">varname</span><span class="p">,</span>
+            <span class="s2">"units"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">units</span><span class="p">,</span>
+            <span class="s2">"fitted_at"</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(</span><span class="n">timespec</span><span class="o">=</span><span class="s2">"seconds"</span><span class="p">),</span>
+        <span class="p">}</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="WaterBalanceSeries.get_standard_index_params">
+<a class="viewcode-back" href="../../../generated/plans.datasets.chrono.html#plans.datasets.chrono.WaterBalanceSeries.get_standard_index_params">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_standard_index_params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get a copy of the stored fits of the standardized index. ``shape``,</span>
+<span class="sd">        ``loc`` and ``dist_scale`` are the arguments of the ``scipy.stats``</span>
+<span class="sd">        family; ``scale`` is the number of months.</span>
+
+<span class="sd">        :param scale: [optional] number of months. None gives all scales.</span>
+<span class="sd">        :type scale: int</span>
+<span class="sd">        :return: one row per scale and month, with the columns ``scale, month,</span>
+<span class="sd">            distribution, n, p_zero, shape, loc, dist_scale``</span>
+<span class="sd">        :rtype: :class:`pandas.DataFrame`</span>
+<span class="sd">        """</span>
+        <span class="n">ls_columns</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"scale"</span><span class="p">,</span> <span class="s2">"month"</span><span class="p">,</span> <span class="s2">"distribution"</span><span class="p">,</span> <span class="o">*</span><span class="n">_indices</span><span class="o">.</span><span class="n">INDEX_PARAMS</span><span class="p">]</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">index_params</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="n">ls_columns</span><span class="p">)</span>
+        <span class="n">df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">index_params</span>
+        <span class="k">if</span> <span class="n">scale</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s2">"scale"</span><span class="p">]</span> <span class="o">==</span> <span class="n">scale</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">df</span><span class="p">[</span><span class="n">ls_columns</span><span class="p">]</span><span class="o">.</span><span class="n">reset_index</span><span class="p">(</span><span class="n">drop</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="WaterBalanceSeries.save_index_params">
+<a class="viewcode-back" href="../../../generated/plans.datasets.chrono.html#plans.datasets.chrono.WaterBalanceSeries.save_index_params">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save_index_params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Save the stored fits of the standardized index to a JSON file. NaN is</span>
+<span class="sd">        written as null, and floats keep their full precision.</span>
+
+<span class="sd">        :param file: path of the JSON file</span>
+<span class="sd">        :type file: str</span>
+<span class="sd">        :return: None</span>
+<span class="sd">        :rtype: None</span>
+<span class="sd">        """</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">get_value</span><span class="p">(</span><span class="n">v</span><span class="p">):</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">floating</span><span class="p">)):</span>
+                <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+            <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">))</span> <span class="k">else</span> <span class="n">v</span>
+
+        <span class="n">df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_standard_index_params</span><span class="p">()</span>
+        <span class="n">ls_fits</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">scale</span><span class="p">,</span> <span class="n">dc_fit</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">index_fits</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+            <span class="n">df_scale</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s2">"scale"</span><span class="p">]</span> <span class="o">==</span> <span class="n">scale</span><span class="p">]</span>
+            <span class="n">ls_months</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">get_value</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="n">k</span><span class="p">])</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"month"</span><span class="p">,</span> <span class="o">*</span><span class="n">_indices</span><span class="o">.</span><span class="n">INDEX_PARAMS</span><span class="p">]}</span>
+                <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">df_scale</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(</span><span class="s2">"records"</span><span class="p">)</span>
+            <span class="p">]</span>
+            <span class="n">ls_fits</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="p">{</span>
+                    <span class="s2">"scale"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">scale</span><span class="p">),</span>
+                    <span class="s2">"distribution"</span><span class="p">:</span> <span class="n">dc_fit</span><span class="p">[</span><span class="s2">"distribution"</span><span class="p">],</span>
+                    <span class="s2">"normal_period"</span><span class="p">:</span> <span class="n">dc_fit</span><span class="p">[</span><span class="s2">"normal_period"</span><span class="p">],</span>
+                    <span class="s2">"min_coverage"</span><span class="p">:</span> <span class="n">dc_fit</span><span class="p">[</span><span class="s2">"min_coverage"</span><span class="p">],</span>
+                    <span class="s2">"fitted_at"</span><span class="p">:</span> <span class="n">dc_fit</span><span class="p">[</span><span class="s2">"fitted_at"</span><span class="p">],</span>
+                    <span class="s2">"months"</span><span class="p">:</span> <span class="n">ls_months</span><span class="p">,</span>
+                <span class="p">}</span>
+            <span class="p">)</span>
+        <span class="n">dc</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"variable"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">varname</span><span class="p">,</span> <span class="s2">"units"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">units</span><span class="p">,</span> <span class="s2">"fits"</span><span class="p">:</span> <span class="n">ls_fits</span><span class="p">}</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">dc</span><span class="p">,</span> <span class="n">f</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="WaterBalanceSeries.load_index_params">
+<a class="viewcode-back" href="../../../generated/plans.datasets.chrono.html#plans.datasets.chrono.WaterBalanceSeries.load_index_params">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">load_index_params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">file</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Load fits of the standardized index from a JSON file of</span>
+<span class="sd">        :meth:`save_index_params`. The scales in the file replace the stored</span>
+<span class="sd">        ones; other scales are kept. A file of another variable or units warns.</span>
+
+<span class="sd">        :param file: path of the JSON file</span>
+<span class="sd">        :type file: str</span>
+<span class="sd">        :return: None</span>
+<span class="sd">        :rtype: None</span>
+<span class="sd">        """</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">dc</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"variable"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">varname</span><span class="p">),</span> <span class="p">(</span><span class="s2">"units"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">units</span><span class="p">)]:</span>
+            <span class="k">if</span> <span class="n">dc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="o">!=</span> <span class="n">value</span><span class="p">:</span>
+                <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+                    <span class="s2">"The fits are of </span><span class="si">{}</span><span class="s2"> </span><span class="si">{}</span><span class="s2">, not </span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">dc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">),</span> <span class="n">value</span><span class="p">)</span>
+                <span class="p">)</span>
+        <span class="k">for</span> <span class="n">dc_fit</span> <span class="ow">in</span> <span class="n">dc</span><span class="p">[</span><span class="s2">"fits"</span><span class="p">]:</span>
+            <span class="n">params</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">dc_fit</span><span class="p">[</span><span class="s2">"months"</span><span class="p">])</span><span class="o">.</span><span class="n">astype</span><span class="p">({</span><span class="s2">"month"</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="s2">"n"</span><span class="p">:</span> <span class="nb">int</span><span class="p">})</span>
+            <span class="n">params</span> <span class="o">=</span> <span class="n">params</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span>
+                <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="nb">float</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">_indices</span><span class="o">.</span><span class="n">INDEX_PARAMS</span> <span class="k">if</span> <span class="n">k</span> <span class="o">!=</span> <span class="s2">"n"</span><span class="p">}</span>
+            <span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_set_index_fit</span><span class="p">(</span>
+                <span class="n">scale</span><span class="o">=</span><span class="n">dc_fit</span><span class="p">[</span><span class="s2">"scale"</span><span class="p">],</span>
+                <span class="n">distribution</span><span class="o">=</span><span class="n">dc_fit</span><span class="p">[</span><span class="s2">"distribution"</span><span class="p">],</span>
+                <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span>
+                <span class="n">min_coverage</span><span class="o">=</span><span class="n">dc_fit</span><span class="p">[</span><span class="s2">"min_coverage"</span><span class="p">],</span>
+            <span class="p">)</span>
+            <span class="c1"># as in the file, not as now</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">index_fits</span><span class="p">[</span><span class="n">dc_fit</span><span class="p">[</span><span class="s2">"scale"</span><span class="p">]]</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+                <span class="n">normal_period</span><span class="o">=</span><span class="n">dc_fit</span><span class="p">[</span><span class="s2">"normal_period"</span><span class="p">],</span>
+                <span class="n">variable</span><span class="o">=</span><span class="n">dc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"variable"</span><span class="p">),</span>
+                <span class="n">units</span><span class="o">=</span><span class="n">dc</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"units"</span><span class="p">),</span>
+                <span class="n">fitted_at</span><span class="o">=</span><span class="n">dc_fit</span><span class="p">[</span><span class="s2">"fitted_at"</span><span class="p">],</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="WaterBalanceSeries.view_standard_index">
+<a class="viewcode-back" href="../../../generated/plans.datasets.chrono.html#plans.datasets.chrono.WaterBalanceSeries.view_standard_index">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">view_standard_index</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">scale</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+        <span class="n">distribution</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">min_coverage</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+        <span class="n">refit</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">show</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">return_fig</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        View the standardized index of :meth:`get_standard_index`, in the style</span>
+<span class="sd">        of the standard anomaly of :meth:`view_anomaly`: threshold at 0, bands of</span>
+<span class="sd">        0.5, line blue above and red below.</span>
+
+<span class="sd">        :param scale: number of months of the sums</span>
+<span class="sd">        :type scale: int</span>
+<span class="sd">        :param distribution: as in :meth:`get_standard_index`</span>
+<span class="sd">        :type distribution: str</span>
+<span class="sd">        :param min_coverage: as in :meth:`get_standard_index`</span>
+<span class="sd">        :type min_coverage: float</span>
+<span class="sd">        :param refit: as in :meth:`get_standard_index`</span>
+<span class="sd">        :type refit: bool</span>
+<span class="sd">        :param show: option for showing instead of saving</span>
+<span class="sd">        :type show: bool</span>
+<span class="sd">        :param return_fig: option for returning the figure object</span>
+<span class="sd">        :type return_fig: bool</span>
+<span class="sd">        :return: figure object if ``return_fig`` is True, else None</span>
+<span class="sd">        :rtype: :class:`matplotlib.figure.Figure` or None</span>
+<span class="sd">        """</span>
+        <span class="n">df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_standard_index</span><span class="p">(</span>
+            <span class="n">scale</span><span class="o">=</span><span class="n">scale</span><span class="p">,</span>
+            <span class="n">distribution</span><span class="o">=</span><span class="n">distribution</span><span class="p">,</span>
+            <span class="n">min_coverage</span><span class="o">=</span><span class="n">min_coverage</span><span class="p">,</span>
+            <span class="n">refit</span><span class="o">=</span><span class="n">refit</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">ts</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_anomaly_style_series</span><span class="p">(</span>
+            <span class="n">df</span><span class="o">=</span><span class="n">df</span><span class="p">,</span>
+            <span class="n">field</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">get_standard_index_fields</span><span class="p">(</span><span class="n">scale</span><span class="o">=</span><span class="n">scale</span><span class="p">)[</span><span class="mi">1</span><span class="p">],</span>
+            <span class="n">units</span><span class="o">=</span><span class="s2">"z-score"</span><span class="p">,</span>
+            <span class="n">title</span><span class="o">=</span><span class="s2">"</span><span class="si">{}</span><span class="s2">-</span><span class="si">{}</span><span class="s2"> (</span><span class="si">{}</span><span class="s2">) | </span><span class="si">{}</span><span class="s2"> | </span><span class="si">{}</span><span class="s2"> (</span><span class="si">{}</span><span class="s2">) | Reference </span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">index_name</span><span class="o">.</span><span class="n">upper</span><span class="p">(),</span>
+                <span class="n">scale</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">index_fits</span><span class="p">[</span><span class="n">scale</span><span class="p">][</span><span class="s2">"distribution"</span><span class="p">],</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">varname</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">varalias</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_get_period_text</span><span class="p">(),</span>
+            <span class="p">),</span>
+            <span class="n">step</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">ts</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"folder"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"folder"</span><span class="p">]</span>
+        <span class="n">ts</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"filename"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"</span><span class="si">{}</span><span class="s2">_</span><span class="si">{}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">view_specs</span><span class="p">[</span><span class="s2">"filename"</span><span class="p">],</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">get_standard_index_fields</span><span class="p">(</span><span class="n">scale</span><span class="o">=</span><span class="n">scale</span><span class="p">)[</span><span class="mi">1</span><span class="p">],</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">ts</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">show</span><span class="o">=</span><span class="n">show</span><span class="p">,</span> <span class="n">return_fig</span><span class="o">=</span><span class="n">return_fig</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="WaterBalanceSeries.view_pq_plot">
@@ -525,6 +857,8 @@
 
 <span class="sd">    """</span>
 
+    <span class="n">index_name</span> <span class="o">=</span> <span class="s2">"spi"</span>
+
 <div class="viewcode-block" id="RainSeries.__init__">
 <a class="viewcode-back" href="../../../generated/plans.datasets.chrono.html#plans.datasets.chrono.RainSeries.__init__">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"MyRainSeries"</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
@@ -573,6 +907,44 @@
         <span class="p">}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">gapsize</span> <span class="o">=</span> <span class="n">dict_gaps</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">dtres</span><span class="p">]</span>
         <span class="k">return</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="RainSeries.get_spi">
+<a class="viewcode-back" href="../../../generated/plans.datasets.chrono.html#plans.datasets.chrono.RainSeries.get_spi">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_spi</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">distribution</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">min_coverage</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">refit</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the SPI. Same as :meth:`get_standard_index`.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_standard_index</span><span class="p">(</span>
+            <span class="n">scale</span><span class="o">=</span><span class="n">scale</span><span class="p">,</span>
+            <span class="n">distribution</span><span class="o">=</span><span class="n">distribution</span><span class="p">,</span>
+            <span class="n">min_coverage</span><span class="o">=</span><span class="n">min_coverage</span><span class="p">,</span>
+            <span class="n">refit</span><span class="o">=</span><span class="n">refit</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="RainSeries.view_spi">
+<a class="viewcode-back" href="../../../generated/plans.datasets.chrono.html#plans.datasets.chrono.RainSeries.view_spi">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">view_spi</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">scale</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+        <span class="n">distribution</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">min_coverage</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+        <span class="n">refit</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">show</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">return_fig</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        View the SPI. Same as :meth:`view_standard_index`.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">view_standard_index</span><span class="p">(</span>
+            <span class="n">scale</span><span class="o">=</span><span class="n">scale</span><span class="p">,</span>
+            <span class="n">distribution</span><span class="o">=</span><span class="n">distribution</span><span class="p">,</span>
+            <span class="n">min_coverage</span><span class="o">=</span><span class="n">min_coverage</span><span class="p">,</span>
+            <span class="n">refit</span><span class="o">=</span><span class="n">refit</span><span class="p">,</span>
+            <span class="n">show</span><span class="o">=</span><span class="n">show</span><span class="p">,</span>
+            <span class="n">return_fig</span><span class="o">=</span><span class="n">return_fig</span><span class="p">,</span>
+        <span class="p">)</span></div>
 </div>
 
 
@@ -592,6 +964,9 @@
 <span class="sd">    todo examples</span>
 
 <span class="sd">    """</span>
+
+    <span class="n">index_name</span> <span class="o">=</span> <span class="s2">"sri"</span>
+    <span class="n">index_distribution</span> <span class="o">=</span> <span class="s2">"lognormal"</span>
 
 <div class="viewcode-block" id="StreamflowSeries.__init__">
 <a class="viewcode-back" href="../../../generated/plans.datasets.chrono.html#plans.datasets.chrono.StreamflowSeries.__init__">[docs]</a>
@@ -613,6 +988,44 @@
                 <span class="s2">"memory_days"</span><span class="p">:</span> <span class="mf">20.0</span><span class="p">,</span>
                 <span class="s2">"remainder_sd"</span><span class="p">:</span> <span class="mf">0.3</span><span class="p">,</span>
             <span class="p">}</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="StreamflowSeries.get_sri">
+<a class="viewcode-back" href="../../../generated/plans.datasets.chrono.html#plans.datasets.chrono.StreamflowSeries.get_sri">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_sri</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">distribution</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">min_coverage</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">refit</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Get the SRI. Same as :meth:`get_standard_index`.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_standard_index</span><span class="p">(</span>
+            <span class="n">scale</span><span class="o">=</span><span class="n">scale</span><span class="p">,</span>
+            <span class="n">distribution</span><span class="o">=</span><span class="n">distribution</span><span class="p">,</span>
+            <span class="n">min_coverage</span><span class="o">=</span><span class="n">min_coverage</span><span class="p">,</span>
+            <span class="n">refit</span><span class="o">=</span><span class="n">refit</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="StreamflowSeries.view_sri">
+<a class="viewcode-back" href="../../../generated/plans.datasets.chrono.html#plans.datasets.chrono.StreamflowSeries.view_sri">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">view_sri</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">scale</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+        <span class="n">distribution</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">min_coverage</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+        <span class="n">refit</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">show</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">return_fig</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        View the SRI. Same as :meth:`view_standard_index`.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">view_standard_index</span><span class="p">(</span>
+            <span class="n">scale</span><span class="o">=</span><span class="n">scale</span><span class="p">,</span>
+            <span class="n">distribution</span><span class="o">=</span><span class="n">distribution</span><span class="p">,</span>
+            <span class="n">min_coverage</span><span class="o">=</span><span class="n">min_coverage</span><span class="p">,</span>
+            <span class="n">refit</span><span class="o">=</span><span class="n">refit</span><span class="p">,</span>
+            <span class="n">show</span><span class="o">=</span><span class="n">show</span><span class="p">,</span>
+            <span class="n">return_fig</span><span class="o">=</span><span class="n">return_fig</span><span class="p">,</span>
         <span class="p">)</span></div>
 
 
@@ -915,6 +1328,42 @@
                 <span class="s2">"remainder_sd"</span><span class="p">:</span> <span class="mf">3.0</span><span class="p">,</span>
             <span class="p">}</span>
         <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="DischargeSeries.to_streamflow">
+<a class="viewcode-back" href="../../../generated/plans.datasets.chrono.html#plans.datasets.chrono.DischargeSeries.to_streamflow">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_streamflow</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Convert the discharge to streamflow depth over ``upstream_area`` (km2):</span>
+<span class="sd">        depth (mm) = Q (m3/s) x interval (s) / (area x 1000), with the intervals</span>
+<span class="sd">        of :func:`plans.stochastic.indices.get_record_ends`. For daily data, this</span>
+<span class="sd">        is 86.4 Q / A. Missing values stay missing.</span>
+
+<span class="sd">        :return: new series with the name, alias and ``normal_period`` of this one</span>
+<span class="sd">        :rtype: :class:`StreamflowSeries`</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"There is no data"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">upstream_area</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Set upstream_area (km2) first"</span><span class="p">)</span>
+        <span class="n">df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="n">by</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">)</span>
+        <span class="n">flow</span> <span class="o">=</span> <span class="n">StreamflowSeries</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">alias</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="p">)</span>
+        <span class="n">flow</span><span class="o">.</span><span class="n">normal_period</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">normal_period</span>
+        <span class="n">flow</span><span class="o">.</span><span class="n">set_data</span><span class="p">(</span>
+            <span class="n">input_df</span><span class="o">=</span><span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+                <span class="p">{</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">:</span> <span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">],</span>
+                    <span class="n">flow</span><span class="o">.</span><span class="n">varfield</span><span class="p">:</span> <span class="n">_indices</span><span class="o">.</span><span class="n">get_depth_from_discharge</span><span class="p">(</span>
+                        <span class="n">dates</span><span class="o">=</span><span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">],</span>
+                        <span class="n">q</span><span class="o">=</span><span class="n">df</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">varfield</span><span class="p">],</span>
+                        <span class="n">area_km2</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">upstream_area</span><span class="p">,</span>
+                    <span class="p">),</span>
+                <span class="p">}</span>
+            <span class="p">),</span>
+            <span class="n">input_dtfield</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dtfield</span><span class="p">,</span>
+            <span class="n">input_varfield</span><span class="o">=</span><span class="n">flow</span><span class="o">.</span><span class="n">varfield</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">flow</span></div>
 
 
 <div class="viewcode-block" id="DischargeSeries.view_cfcs">
