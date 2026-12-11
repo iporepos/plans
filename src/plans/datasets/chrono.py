@@ -64,7 +64,7 @@ class WaterBalanceSeries(TimeSeries):
     ``index_params``, so they can be applied again to new data.
     """
 
-    # standardized index: name of its column and default distribution
+    # standardized index: name of its column (plus _<scale>) and default distribution
     index_name = "std_index"
     index_distribution = "gamma"
 
@@ -136,8 +136,9 @@ class WaterBalanceSeries(TimeSeries):
             False, the stored fit is applied and nothing is fitted.
         :type refit: bool
         :return: one row per month, at its start: the monthly total (the variable
-            field), the sum over ``scale`` months (``<varfield>_acc``) and the
-            index (named by ``index_name``)
+            field), the sum over ``scale`` months and the index, with the columns
+            of :meth:`get_standard_index_fields` (e.g. ``ppt_acc_3`` and
+            ``spi_3``)
         :rtype: :class:`pandas.DataFrame`
         """
         if self.data is None:
@@ -175,13 +176,30 @@ class WaterBalanceSeries(TimeSeries):
                 params=params,
                 min_coverage=min_coverage,
             )
+        acc_field, index_field = self.get_standard_index_fields(scale=scale)
         return table.rename(
             columns={
                 "datetime": self.dtfield,
                 "monthly": self.varfield,
-                "accumulated": "{}_acc".format(self.varfield),
-                "index": self.index_name,
+                "accumulated": acc_field,
+                "index": index_field,
             }
+        )
+
+    def get_standard_index_fields(self, scale):
+        """
+        Get the columns of the sum and of the index of a scale, as
+        ``<varfield>_acc_<scale>`` and ``<index_name>_<scale>``. The scale is
+        always the text after the last ``_``, e.g. ``"spi_3".rsplit("_", 1)``.
+
+        :param scale: number of months of the sums
+        :type scale: int
+        :return: names of the sum and index columns
+        :rtype: tuple
+        """
+        return (
+            "{}_acc_{}".format(self.varfield, scale),
+            "{}_{}".format(self.index_name, scale),
         )
 
     def _set_index_fit(self, scale, distribution, params, min_coverage):
@@ -341,7 +359,7 @@ class WaterBalanceSeries(TimeSeries):
         )
         ts = self._get_anomaly_style_series(
             df=df,
-            field=self.index_name,
+            field=self.get_standard_index_fields(scale=scale)[1],
             units="z-score",
             title="{}-{} ({}) | {} | {} ({}) | Reference {}".format(
                 self.index_name.upper(),
@@ -355,8 +373,9 @@ class WaterBalanceSeries(TimeSeries):
             step=0.5,
         )
         ts.view_specs["folder"] = self.view_specs["folder"]
-        ts.view_specs["filename"] = "{}_{}{}".format(
-            self.view_specs["filename"], self.index_name, scale
+        ts.view_specs["filename"] = "{}_{}".format(
+            self.view_specs["filename"],
+            self.get_standard_index_fields(scale=scale)[1],
         )
         return ts.view(show=show, return_fig=return_fig)
 

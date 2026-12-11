@@ -864,10 +864,16 @@ class TestStandardIndex(unittest.TestCase):
     def test_table(self):
         self.rain.normal_period = ("1981-01-01", "2000-12-31")
         df = self.rain.get_standard_index(scale=3)
-        self.assertListEqual(list(df.columns), ["datetime", "ppt", "ppt_acc", "spi"])
+        self.assertListEqual(
+            list(df.columns), ["datetime", "ppt", "ppt_acc_3", "spi_3"]
+        )
         self.assertEqual(len(df), 360)
         self.assertEqual(df["datetime"].iloc[0], pd.Timestamp("1981-01-01"))
-        self.assertTrue(df["spi"].iloc[:2].isna().all())
+        # the scale is always the text after the last "_"
+        fields = PETSeries(name="Pet").get_standard_index_fields(scale=12)
+        self.assertEqual(fields[1], "std_index_12")
+        self.assertEqual([f.rsplit("_", 1)[1] for f in fields], ["12", "12"])
+        self.assertTrue(df["spi_3"].iloc[:2].isna().all())
         # a fit per month, on the reference years only
         params = self.rain.get_standard_index_params(scale=3)
         self.assertEqual(len(params), 12)
@@ -903,7 +909,7 @@ class TestStandardIndex(unittest.TestCase):
         self.rain.get_standard_index(scale=3)
         params_before = self.rain.get_standard_index_params()
         df = self.rain.get_standard_index(scale=3, refit=False)
-        np.testing.assert_allclose(df["spi"], df_first["spi"])
+        np.testing.assert_allclose(df["spi_3"], df_first["spi_3"])
         pd.testing.assert_frame_equal(
             self.rain.get_standard_index_params(), params_before
         )
@@ -958,7 +964,7 @@ class TestStandardIndex(unittest.TestCase):
         self.assertEqual(other.index_fits[3], self.rain.index_fits[3])
         # and applied as stored
         df = other.get_standard_index(scale=1, refit=False)
-        self.assertEqual(df["spi"].notna().sum(), 110)  # no fit for January
+        self.assertEqual(df["spi_1"].notna().sum(), 110)  # no fit for January
 
         # another variable or units warns, without blocking
         pet = PETSeries(name="PET")
@@ -978,7 +984,7 @@ class TestStandardIndex(unittest.TestCase):
         self.assertEqual(len(ax.get_lines()), 3)
         np.testing.assert_allclose(
             np.nanmax(ax.get_lines()[0].get_ydata()),
-            np.nanmax(self.rain.get_spi(scale=3, refit=False)["spi"]),
+            np.nanmax(self.rain.get_spi(scale=3, refit=False)["spi_3"]),
         )
 
     def test_wrappers(self):
@@ -987,7 +993,7 @@ class TestStandardIndex(unittest.TestCase):
         flow = StreamflowSeries(name="Flow")
         flow.generate(start="1991-01-01", end="2000-12-31", seed=5, inplace=True)
         df = flow.get_sri(scale=1)
-        self.assertIn("sri", df.columns)
+        self.assertListEqual(list(df.columns)[2:], ["q_acc_1", "sri_1"])
         self.assertEqual(flow.index_fits[1]["distribution"], "lognormal")
         fig = flow.view_sri(scale=1, refit=False, show=False, return_fig=True)
         self.addCleanup(plt.close, fig)

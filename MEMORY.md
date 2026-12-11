@@ -1,5 +1,11 @@
 # Memory Log
 
+## 2026-12-11 — Standardized index columns carry the scale
+`get_standard_index` now names the sum and index columns `<varfield>_acc_<scale>` and `<index_name>_<scale>` (e.g. `ppt_acc_3`, `spi_3`), through the new `get_standard_index_fields(scale)`. The figure filename uses the same suffix (`_spi_3`). Reason: the scale is part of the method and was lost once the table left the series; a suffix travels with each column and lets tables of several scales be merged. Rejected: a repeated `scale` column (lost on column selection, collides on merge) and `df.attrs` (dropped by pandas and CSV). The separator is always `_`, so `rsplit("_", 1)` gives the scale. The low-level `plans.stochastic.indices` keeps generic names. Breaks the T11–T14 column names (unpushed).
+
+## 2026-12-10 — Tutorial `timeseries_14_anomalies` for thresholds, anomalies and SPI/SRI
+New notebook in `docs/tutorials/` (stored executed, like the others), listed in `docs/examples.rst` after `timeseries_13_synthetic`. Covers highlights (solid, one side, gradient), `get_anomaly`/`view_anomaly`, `get_spi`/`view_spi`, saving and loading fits with `refit=False`, and `to_streamflow` then `view_sri`. Fits are saved to a temp folder, so the docs build leaves no files behind.
+
 ## 2026-12-10 — Standardized indices (SPI, SRI) on water balance series (handoff 2, T11–T16)
 - New module `plans/stochastic/indices.py` (decided in the handoff, against the usual "no new module" rule): record intervals (timestamp is the start), monthly totals split by time with `min_coverage`, per-month fits (`gamma`, `lognormal`, `pearson3`, zeros apart), index clipped to +/-5, discharge to depth.
 - `WaterBalanceSeries`: class attributes `index_name`/`index_distribution` (rain `spi`/gamma, streamflow `sri`/lognormal, others `std_index`/gamma); `get_standard_index(scale, distribution, min_coverage, refit)`, `get_standard_index_params()`, `save_index_params()`/`load_index_params()` (JSON, NaN as null), `view_standard_index()`, and `get_spi`/`view_spi`, `get_sri`/`view_sri` wrappers. Fits live in `index_params` (table) and `index_fits` (metadata by scale).
